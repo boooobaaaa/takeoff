@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Takeoff — Staff Login</title>
+<style>
+  /* ============================================================
+     FONTS — Neue Plak (self-hosted in assets/fonts/).
+     Weights available: 100 Thin, 200 UltraLight, 300 Light,
+     400 Regular, 600 SemiBold, 700 Bold, 800 Black, 900 ExtraBlack.
+     (No Medium 500 exists in the family.)
+     ============================================================ */
+  @font-face{ font-family:"Neue Plak"; font-weight:100; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Thin.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:200; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-UltraLight.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:300; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Light.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:400; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:600; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:700; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Bold.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:800; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Black.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:900; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-ExtraBlack.woff2") format("woff2"); }
+
+  /* ============================================================
+     BRAND TOKENS — edit these to match your Roblox group.
+     ============================================================ */
+  :root{
+    --font: "Neue Plak", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --panel:        #000000;   /* left login panel background */
+    --panel-text:   #ffffff;
+    --accent:       #2f2bd1;   /* primary button / links (your brand blue) */
+    --accent-hover: #2420a8;
+    --field-bg:     #ffffff;
+    --field-text:   #0a0a0a;
+    --muted:        #cfcfcf;
+    --alert-bg:     #fcf3dd;   /* session-timeout card */
+    --alert-border: #e3b14a;
+    --alert-text:   #1a1a1a;
+    --accent-bar:   #2f2bd1;   /* thin bar along the very bottom */
+
+    --panel-width:  33.5%;     /* width of the dark login column on desktop */
+    --logo-size:    82px;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family:var(--font);
+    background:#000; color:var(--panel-text);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .stage{ display:flex; min-height:100vh; }
+
+  /* ---------- LEFT PANEL ---------- */
+  .panel{
+    width:var(--panel-width);
+    min-width:360px;
+    background:var(--panel);
+    position:relative;
+    display:flex; flex-direction:column;
+    padding:58px 70px 36px;
+  }
+
+  .brand{ display:flex; align-items:center; gap:18px; margin-bottom:96px; }
+  .brand-mark{
+    width:var(--logo-size); height:var(--logo-size);
+    flex:0 0 auto;
+  }
+  .brand-mark svg{ width:100%; height:100%; display:block; }
+  .brand-word{ line-height:1; }
+  .brand-word .name{ font-weight:800; font-size:30px; letter-spacing:-.5px; }
+  .brand-word .sub{ font-weight:600; font-size:11px; letter-spacing:4px; color:var(--muted); margin-top:7px; }
+
+  /* ---------- LOGIN FORM ---------- */
+  .form-area{ flex:1 1 auto; max-width:540px; }
+  .field{ margin-bottom:30px; }
+  .field label{ display:block; font-size:22px; font-weight:400; margin-bottom:14px; }
+  .field input{
+    width:100%; height:66px;
+    background:var(--field-bg); color:var(--field-text);
+    border:none; border-radius:10px;
+    padding:0 22px; font-size:17px; outline:none;
+  }
+  .field input:focus{ box-shadow:0 0 0 3px rgba(47,43,209,.55); }
+
+  .btn{
+    width:100%; height:66px;
+    background:var(--accent); color:#fff;
+    border:none; border-radius:999px;
+    font-size:19px; font-weight:700; cursor:pointer;
+    margin-top:6px; transition:background .15s, transform .05s;
+  }
+  .btn:hover{ background:var(--accent-hover); }
+  .btn:active{ transform:translateY(1px); }
+  .btn[disabled]{ opacity:.6; cursor:progress; }
+
+  .links{ margin-top:34px; display:flex; gap:44px; }
+  .links a{ color:#fff; font-size:16px; text-decoration:underline; text-underline-offset:3px; }
+  .links a:hover{ color:var(--muted); }
+
+  .msg{ margin-top:22px; font-size:14px; line-height:1.5; min-height:18px; color:#ff9a9a; }
+  .msg.info{ color:#9ad1ff; }
+
+  /* ---------- SESSION-TIMEOUT CARD ---------- */
+  .timeout-card{
+    display:none;
+    background:var(--alert-bg); color:var(--alert-text);
+    border-left:6px solid var(--alert-border);
+    border-radius:8px; padding:26px 30px; max-width:540px;
+  }
+  .timeout-card h2{ display:flex; align-items:center; gap:12px; font-size:19px; margin-bottom:16px; }
+  .timeout-card p{ font-size:16px; line-height:1.55; }
+  .timeout-card .warn{ width:24px; height:24px; flex:0 0 auto; }
+
+  /* ---------- FOOTER ---------- */
+  .foot{ margin-top:auto; padding-top:60px; }
+  .alliance{ display:flex; align-items:center; gap:14px; margin-bottom:34px; opacity:.95; }
+  .alliance .star svg{ width:34px; height:34px; display:block; }
+  .alliance .label{ font-size:26px; font-weight:300; letter-spacing:1px; }
+  .copyright{ font-size:15px; color:#d8d8d8; }
+
+  /* ---------- RIGHT HERO ---------- */
+  .hero{
+    flex:1 1 auto; position:relative; overflow:hidden;
+    /* To use your own photo, set: background-image:url('assets/hero.jpg'); */
+    background:
+      linear-gradient(180deg,#bfe0f3 0%,#9ec9ea 26%,#6ea7cf 55%,#2f6f9e 100%);
+  }
+  .hero .sea{
+    position:absolute; left:0; right:0; bottom:0; height:46%;
+    background:linear-gradient(180deg,#3f7fa8 0%,#2d6690 45%,#244f72 100%);
+  }
+  .hero .land{
+    position:absolute; left:0; bottom:0; width:62%; height:62%;
+    background:linear-gradient(135deg,#2f5134 0%,#3a5a38 40%,#4a5d33 100%);
+    clip-path:polygon(0 38%,34% 20%,58% 46%,78% 78%,100% 100%,0 100%);
+    opacity:.96;
+  }
+  .hero .plane{ position:absolute; right:12%; top:34%; width:46%; opacity:.97;
+    filter:drop-shadow(0 18px 26px rgba(0,0,0,.28)); }
+  .hero .plane svg{ width:100%; height:auto; display:block; }
+  .hero-accent{ position:absolute; left:0; right:0; bottom:0; height:10px;
+    background:linear-gradient(90deg,var(--accent-bar) 0 62%,#1d8fe0 62% 80%,#bfe4ff 80% 100%); }
+
+  /* top accent strip (peach in the timeout reference, blue otherwise) */
+  body.expired .stage::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:8px;
+    background:#f6c9b8; z-index:5;
+  }
+  .stage{ position:relative; }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:960px){
+    .hero{ display:none; }
+    .panel{ width:100%; min-width:0; padding:44px 34px 28px; }
+    .brand{ margin-bottom:54px; }
+    .field label{ font-size:19px; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <!-- ============== LEFT PANEL ============== -->
+    <section class="panel">
+      <!-- BRAND: swap the SVG + text for your group's mark -->
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="14" fill="#2f2bd1"/>
+            <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round">
+              <circle cx="50" cy="50" r="30"/>
+              <path d="M20 50 H80 M50 20 V80"/>
+              <path d="M27 33 Q50 48 73 33 M27 67 Q50 52 73 67"/>
+            </g>
+          </svg>
+        </div>
+        <div class="brand-word">
+          <div class="name">TAKEOFF</div>
+          <div class="sub">STAFF TRAINING</div>
+        </div>
+      </div>
+
+      <!-- LOGIN FORM (hidden when session expires) -->
+      <div class="form-area" id="loginArea">
+        <form id="loginForm" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="username">uID or username</label>
+            <input id="username" name="username" type="text" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <button class="btn" type="submit" id="loginBtn">Login</button>
+        </form>
+        <div class="links">
+          <a href="#" id="needHelp">Need help?</a>
+          <a href="#" id="aup">Acceptable use policy</a>
+        </div>
+        <div class="msg" id="msg" role="status"></div>
+      </div>
+
+      <!-- SESSION TIMEOUT CARD (shown after idle timeout) -->
+      <div class="timeout-card" id="timeoutCard" role="alert">
+        <h2>
+          <svg class="warn" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 3 L22 20 H2 Z" fill="#e3b14a"/>
+            <path d="M12 9 V14 M12 16.5 V17.2" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Your session has timed out.
+        </h2>
+        <p>For security reasons, your login has timed out. Please refresh the page to return to the sign-in screen.</p>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="foot">
+        <div class="alliance">
+          <span class="star" aria-hidden="true">
+            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="#d7d7d7">
+              <g>
+                <path d="M24 4 l3 7 -3 -1 -3 1z"/>
+                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(72 24 24)"/>
+                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(144 24 24)"/>
+                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(216 24 24)"/>
+                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(288 24 24)"/>
+              </g>
+            </svg>
+          </span>
+          <span class="label">VIRTUAL ALLIANCE</span>
+        </div>
+        <div class="copyright">© 2026 Your Group Name. For virtual training use only.</div>
+      </div>
+    </section>
+
+    <!-- ============== RIGHT HERO ============== -->
+    <aside class="hero" aria-hidden="true">
+      <div class="land"></div>
+      <div class="plane">
+        <svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+          <!-- original airliner silhouette (no real-world livery) -->
+          <g>
+            <path d="M60 182 C150 150 300 120 430 92 C470 84 498 92 500 104 C502 114 486 124 452 134 C330 170 180 206 96 214 C70 216 54 206 60 182 Z" fill="#eef3f8" stroke="#c9d6e2" stroke-width="2"/>
+            <path d="M250 150 C300 92 352 60 372 52 C382 66 372 108 338 150 Z" fill="#dce6ef"/>
+            <path d="M210 176 C250 206 286 236 300 250 C286 252 250 242 214 214 Z" fill="#dce6ef"/>
+            <path d="M444 118 C470 110 492 112 500 120 C492 130 470 134 450 132 Z" fill="#2f4a68"/>
+            <circle cx="150" cy="190" r="10" fill="#9fb4c6"/>
+            <rect x="120" y="178" width="40" height="18" rx="9" fill="#9fb4c6"/>
+          </g>
+        </svg>
+      </div>
+      <div class="hero-accent"></div>
+    </aside>
+  </div>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const CONFIG = {
+  // Your FadeHost login/2FA API base, e.g. "https://takeoff-api.yourhost.net"
+  // Leave "" to run the page in preview/demo mode (no real backend).
+  apiBase: "",
+
+  // Idle timeout before the session-expired screen shows.
+  idleMs: 5 * 60 * 1000,         // 5 minutes
+
+  // Where to send users after step 1 succeeds (the Duo-style 2FA page).
+  twoFactorUrl: "twofa.html",
+};
+
+/* URL dev helpers (safe to keep in prod):
+   ?state=expired   -> jump straight to the timeout screen
+   ?idle=10         -> override idle timeout to 10 seconds for testing   */
+const params = new URLSearchParams(location.search);
+if (params.has("idle")) CONFIG.idleMs = Math.max(2, +params.get("idle")) * 1000;
+
+const els = {
+  body:        document.body,
+  loginArea:   document.getElementById("loginArea"),
+  timeoutCard: document.getElementById("timeoutCard"),
+  form:        document.getElementById("loginForm"),
+  user:        document.getElementById("username"),
+  pass:        document.getElementById("password"),
+  btn:         document.getElementById("loginBtn"),
+  msg:         document.getElementById("msg"),
+};
+
+/* ---------- idle timeout ---------- */
+let idleTimer = null;
+let expired = false;
+
+function expireSession(){
+  if (expired) return;
+  expired = true;
+  els.loginArea.style.display = "none";
+  els.timeoutCard.style.display = "block";
+  els.body.classList.add("expired");
+}
+
+function resetIdle(){
+  if (expired) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(expireSession, CONFIG.idleMs);
+}
+
+["mousemove","mousedown","keydown","scroll","touchstart","click"].forEach(evt =>
+  window.addEventListener(evt, resetIdle, { passive:true })
+);
+
+/* ---------- login submit ---------- */
+function setMsg(text, type){
+  els.msg.textContent = text || "";
+  els.msg.className = "msg" + (type === "info" ? " info" : "");
+}
+
+els.form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (expired) return;
+  setMsg("");
+
+  const username = els.user.value.trim();
+  const password = els.pass.value;
+  if (!username || !password){ setMsg("Enter your username and password."); return; }
+
+  els.btn.disabled = true;
+  els.btn.textContent = "Verifying…";
+
+  // ---- PREVIEW / DEMO MODE (no backend configured) ----
+  if (!CONFIG.apiBase){
+    setTimeout(() => { location.href = CONFIG.twoFactorUrl; }, 500);
+    return;
+  }
+
+  // ---- LIVE MODE ----
+  try {
+    const res = await fetch(CONFIG.apiBase + "/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.robloxAuthUrl){
+      setMsg(data.error || "Invalid username or password.");
+      els.btn.disabled = false;
+      els.btn.textContent = "Login";
+      return;
+    }
+
+    // Password verified. Hand off to Roblox for the second factor.
+    sessionStorage.setItem("takeoff_roblox_url", data.robloxAuthUrl);
+    sessionStorage.setItem("takeoff_user", username);
+    location.href = CONFIG.twoFactorUrl;
+  } catch (err){
+    setMsg("Could not reach the login service. Try again.");
+    els.btn.disabled = false;
+    els.btn.textContent = "Login";
+  }
+});
+
+/* ---------- links (wire these up later) ---------- */
+document.getElementById("needHelp").addEventListener("click", e => e.preventDefault());
+document.getElementById("aup").addEventListener("click", e => e.preventDefault());
+
+/* ---------- boot ---------- */
+if (params.get("state") === "expired") expireSession();
+else resetIdle();
+</script>
+</body>
+</html>
