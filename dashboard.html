@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Takeoff — Dashboard</title>
+<style>
+  @font-face{ font-family:"Neue Plak"; font-weight:300; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Light.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:400; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:600; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:700; font-style:normal; font-display:swap;
+    src:url("assets/fonts/NeuePlak-Bold.woff2") format("woff2"); }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family:"Neue Plak",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:#f4f5f7; color:#1a1a1a; display:flex; align-items:center; justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .box{ text-align:center; }
+  .box .tick{ width:64px; height:64px; margin:0 auto 22px; }
+  h1{ font-size:30px; font-weight:700; margin-bottom:10px; }
+  p{ font-size:17px; color:#5a6069; }
+  .who{ color:#2f2bd1; font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="tick" aria-hidden="true">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="30" fill="#2f2bd1"/>
+        <path d="M20 33 L29 42 L45 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1>You're verified<span id="name"></span></h1>
+    <p>Full dashboard coming next.</p>
+  </div>
+
+<script>
+const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1", loginUrl: "index.html" };
+
+// Pull the signed session out of the URL fragment and stash it.
+const m = location.hash.match(/session=([^&]+)/);
+if (m){
+  sessionStorage.setItem("takeoff_session", m[1]);
+  history.replaceState(null, "", location.pathname);
+}
+const session = sessionStorage.getItem("takeoff_session");
+
+if (CONFIG.apiBase && !session){ location.replace(CONFIG.loginUrl); }
+
+try {
+  const payload = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/");
+  const data = JSON.parse(atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+  if (data.un) document.getElementById("name").textContent = ", " + data.un;
+} catch(e){}
+</script>
+</body>
+</html>

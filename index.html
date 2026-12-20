@@ -265,14 +265,13 @@
    CONFIG
    ============================================================ */
 const CONFIG = {
-  // Your FadeHost login/2FA API base, e.g. "https://takeoff-api.yourhost.net"
-  // Leave "" to run the page in preview/demo mode (no real backend).
-  apiBase: "",
+  // Supabase Edge Function base. Leave "" for demo mode.
+  apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1",
 
   // Idle timeout before the session-expired screen shows.
   idleMs: 5 * 60 * 1000,         // 5 minutes
 
-  // Where to send users after step 1 succeeds (the Duo-style 2FA page).
+  // Where to send users after step 1 succeeds (the Roblox verify page).
   twoFactorUrl: "twofa.html",
 };
 
