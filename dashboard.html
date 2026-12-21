@@ -118,9 +118,9 @@
   .nav{ display:flex; gap:8px; }
   .nav button{ width:38px; height:38px; border:none; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; font-size:16px; }
   .nav button:hover{ background:var(--purple-2); }
-  .rail{ display:flex; gap:18px; overflow-x:auto; scroll-behavior:smooth; padding-bottom:8px; scrollbar-width:none; }
+  .rail{ display:flex; gap:16px; overflow-x:auto; scroll-behavior:smooth; padding-bottom:4px; scrollbar-width:none; scroll-snap-type:x mandatory; }
   .rail::-webkit-scrollbar{ display:none; }
-  .course{ flex:0 0 230px; background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); overflow:hidden; display:flex; flex-direction:column; }
+  .course{ flex:0 0 calc((100% - 48px)/4); scroll-snap-align:start; background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); overflow:hidden; display:flex; flex-direction:column; }
   .course .thumb{ height:110px; }
   .course .body{ padding:16px; display:flex; flex-direction:column; flex:1; }
   .course .cat{ font-size:12px; color:var(--muted); margin-bottom:6px; }
@@ -132,6 +132,13 @@
   .dots{ display:flex; gap:7px; justify-content:center; margin-top:18px; }
   .dots span{ width:8px; height:8px; border-radius:50%; background:#cfd4dc; }
   .dots span.on{ background:var(--accent); }
+
+  /* admin console button */
+  .admin-fab{ position:fixed; right:24px; bottom:24px; background:#101b45; color:#fff;
+    padding:13px 20px; border-radius:30px; font-weight:600; font-size:14px; z-index:60;
+    box-shadow:0 6px 22px rgba(16,27,69,.35); display:flex; align-items:center; gap:9px; }
+  .admin-fab:hover{ background:#19276a; }
+  .admin-fab svg{ width:17px; height:17px; }
 
   @media (max-width:880px){
     .content{ grid-template-columns:1fr; margin-top:-60px; }
@@ -232,6 +239,11 @@
     </main>
   </div>
 
+  <a class="admin-fab" href="admin.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1A1.6 1.6 0 0 0 6.6 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1-2.7H3a2 2 0 0 1 0-4h.1A1.6 1.6 0 0 0 4.6 6.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+    Admin Console
+  </a>
+
 <script>
 const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1", loginUrl: "index.html" };
 
@@ -277,9 +289,18 @@ rail.innerHTML = COURSES.map(c => `
     </div>
   </div>`).join("");
 
-/* ---- carousel ---- */
-document.getElementById("next").addEventListener("click", () => rail.scrollBy({left:496, behavior:"smooth"}));
-document.getElementById("prev").addEventListener("click", () => rail.scrollBy({left:-496, behavior:"smooth"}));
+/* ---- carousel: exactly 4 per page, arrows page through ---- */
+function pageStep(){ const c = rail.querySelector(".course"); return c ? (c.getBoundingClientRect().width + 16) * 4 : rail.clientWidth; }
+document.getElementById("next").addEventListener("click", () => rail.scrollBy({left:pageStep(), behavior:"smooth"}));
+document.getElementById("prev").addEventListener("click", () => rail.scrollBy({left:-pageStep(), behavior:"smooth"}));
+
+const dotsWrap = document.querySelector(".dots");
+const pages = Math.max(1, Math.ceil(COURSES.length / 4));
+dotsWrap.innerHTML = Array.from({length:pages}, (_,i) => `<span class="${i===0?'on':''}"></span>`).join("");
+rail.addEventListener("scroll", () => {
+  const p = Math.round(rail.scrollLeft / (pageStep() || 1));
+  dotsWrap.querySelectorAll("span").forEach((s,i) => s.classList.toggle("on", i === p));
+});
 </script>
 </body>
 </html>

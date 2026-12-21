@@ -273,6 +273,11 @@ const CONFIG = {
 
   // Where to send users after step 1 succeeds (the Roblox verify page).
   twoFactorUrl: "twofa.html",
+
+  // ---- CUSTOMIZE YOUR OWN ART ----
+  // Make a logo/background in Photoshop, export, drop it in assets/, set the path here.
+  logoImage: "",                 // e.g. "assets/logo.png"  (replaces the built-in mark)
+  heroImage: "",                 // e.g. "assets/hero.jpg"  (replaces the built-in illustration)
 };
 
 /* URL dev helpers (safe to keep in prod):
@@ -291,6 +296,19 @@ const els = {
   btn:         document.getElementById("loginBtn"),
   msg:         document.getElementById("msg"),
 };
+
+/* apply custom art if configured */
+if (CONFIG.logoImage){
+  const mark = document.querySelector(".brand-mark");
+  if (mark) mark.innerHTML = `<img src="${CONFIG.logoImage}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+}
+if (CONFIG.heroImage){
+  const hero = document.querySelector(".hero");
+  if (hero){
+    hero.style.background = `url('${CONFIG.heroImage}') center/cover no-repeat`;
+    hero.querySelectorAll(".land,.plane,.sea").forEach(el => el.style.display = "none");
+  }
+}
 
 /* ---------- idle timeout ---------- */
 let idleTimer = null;
