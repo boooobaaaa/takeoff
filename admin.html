@@ -137,8 +137,7 @@
           </div>
         </div>
         <div class="block">
-          <h3>Login Page Text</h3>
-          <div class="field"><label>Alliance Name</label><input type="text" id="tAlliance"></div>
+          <h3>Login Copyright</h3>
           <div class="field"><label>Copyright</label><input type="text" id="tCopyright" style="width:440px;max-width:100%"></div>
         </div>
       </div>
@@ -209,7 +208,7 @@ async function sha256(s){
 fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ if(s&&s.pwHash) pwHash=s.pwHash; }).catch(()=>{});
 
 const DEFAULTS = {
-  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"", allianceLogo:"", copyright:"© 2026 Your Group Name. For virtual training use only." },
+  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"", allianceLogo:"", copyright:"© 2026 United Airlines Roblox, Inc. All rights reserved." },
   modules:[
     { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
     { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", thumb:"" },
@@ -312,14 +311,12 @@ function hydrate(){
   setBox("logoFooterBox", content.theme.logoFooter);
   setBox("logoAllianceBox", content.theme.allianceLogo);
   setBox("heroBox", content.theme.hero);
-  tAlliance.value = content.theme.allianceName || "";
   tCopyright.value = content.theme.copyright || "";
   renderMods();
 }
 cDash.addEventListener("input", ()=> content.theme.dashBar=cDash.value);
 cAccent.addEventListener("input", ()=> content.theme.accent=cAccent.value);
 cVerify.addEventListener("input", ()=> content.theme.verifyBar=cVerify.value);
-tAlliance.addEventListener("input", ()=> content.theme.allianceName=tAlliance.value);
 tCopyright.addEventListener("input", ()=> content.theme.copyright=tCopyright.value);
 const IMG_OPTS = {
   logoLogin:{aspect:NaN,maxW:700,png:true}, allianceLogo:{aspect:NaN,maxW:700,png:true},
