@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Takeoff — Admin Console</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.css">
 <style>
   @font-face{ font-family:"Neue Plak"; font-weight:400; src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); font-display:swap; }
   @font-face{ font-family:"Neue Plak"; font-weight:600; src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); font-display:swap; }
@@ -25,22 +26,24 @@
   .gate .err{ color:#c0392b; font-size:14px; margin-top:12px; min-height:16px; }
 
   .app{ display:none; }
-  .topbar{ height:60px; background:#101b45; display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:sticky; top:0; z-index:10; }
+  .topbar{ height:60px; background:#101b45; display:flex; align-items:center; justify-content:space-between; padding:0 22px; position:sticky; top:0; z-index:10; }
   .topbar .t{ color:#fff; font-weight:700; font-size:18px; }
-  .topbar .r{ display:flex; align-items:center; gap:18px; }
+  .topbar .r{ display:flex; align-items:center; gap:12px; }
   .topbar a{ color:#c7cfe6; text-decoration:none; font-size:14px; font-weight:600; }
-  .topbar .save{ background:var(--accent); color:#fff; border:none; border-radius:8px; padding:9px 18px; font-family:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+  .topbar button{ border:none; border-radius:8px; padding:9px 15px; font-family:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+  .topbar .ghost{ background:#26315f; color:#dfe4f4; }
+  .topbar .save{ background:var(--accent); color:#fff; }
+  .topbar .msg{ color:#b9f5c9; font-size:13px; min-width:40px; }
   .wrap{ max-width:900px; margin:0 auto; padding:26px 26px 70px; }
-  .note{ background:#eef2fb; border-left:4px solid #1961e8; border-radius:8px; padding:13px 16px; font-size:13.5px; line-height:1.5; margin-bottom:22px; }
-  .tabs{ display:flex; gap:8px; margin-bottom:22px; }
+  .tabs{ display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
   .tabs button{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--muted); }
   .tabs button.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:70px 1.6fr 1fr 1.2fr auto; gap:10px; align-items:center; margin-bottom:12px; }
-  .mod input, .mod select{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
-  .mod input:focus, .mod select:focus{ border-color:var(--accent); }
+  .mod{ display:grid; grid-template-columns:70px 1.5fr 150px 1.2fr auto; gap:10px; align-items:center; margin-bottom:12px; }
+  .mod input{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
+  .mod input:focus{ border-color:var(--accent); }
   .thumb{ width:70px; height:42px; border-radius:6px; background:#eceef3 center/cover; cursor:pointer; border:1px dashed #c7ccd6; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:11px; overflow:hidden; }
   .mod .del{ border:none; background:#f3eef9; color:var(--accent); border-radius:7px; width:42px; height:42px; cursor:pointer; font-size:18px; }
   .acts{ display:flex; gap:10px; margin-top:6px; }
@@ -50,8 +53,31 @@
   .field{ margin-bottom:16px; }
   .field label{ font-size:14px; font-weight:600; display:block; margin-bottom:8px; }
   .field input[type=color]{ width:54px; height:40px; border:1px solid var(--line); border-radius:7px; padding:3px; }
+  .field input[type=text], .field input[type=password]{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; width:320px; max-width:100%; }
   .imgbox{ width:220px; height:120px; border:1px dashed #c7ccd6; border-radius:10px; background:#f7f8fa center/cover; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:13px; cursor:pointer; overflow:hidden; }
-  .hint{ font-size:13px; color:var(--muted); margin-top:8px; }
+  .hint{ font-size:13px; color:var(--muted); margin-top:8px; line-height:1.5; }
+
+  /* custom dropdown */
+  .dd{ position:relative; height:42px; }
+  .dd-sel{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 34px 0 12px; font-size:14px; display:flex; align-items:center; cursor:pointer; background:#fff; position:relative; }
+  .dd-sel::after{ content:""; position:absolute; right:14px; top:50%; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-70%) rotate(45deg); }
+  .dd.open .dd-sel{ border-color:var(--accent); }
+  .dd-list{ display:none; position:absolute; top:46px; left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); z-index:5; overflow:hidden; }
+  .dd.open .dd-list{ display:block; }
+  .dd-opt{ padding:10px 12px; font-size:14px; cursor:pointer; }
+  .dd-opt:hover{ background:#f3eef9; color:var(--accent); }
+
+  /* crop modal */
+  .cropm{ display:none; position:fixed; inset:0; background:rgba(10,12,20,.72); z-index:100; align-items:center; justify-content:center; padding:24px; }
+  .cropm.open{ display:flex; }
+  .cropbox{ background:#fff; border-radius:14px; width:min(640px,100%); overflow:hidden; }
+  .cropstage{ height:380px; background:#1c1f26; }
+  .cropstage img{ max-width:100%; display:block; }
+  .cropctrls{ display:flex; align-items:center; gap:8px; padding:14px 16px; flex-wrap:wrap; }
+  .cropctrls button{ border:1px solid var(--line); background:#fff; border-radius:7px; padding:8px 12px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
+  .cropctrls .ar.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .cropctrls .sp{ flex:1; }
+  .cropctrls .primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
 </style>
 </head>
 <body>
@@ -70,15 +96,20 @@
   <div class="app" id="app">
     <header class="topbar">
       <span class="t">Admin Console</span>
-      <div class="r"><button class="save" id="save">Save &amp; download content.json</button><a href="dashboard.html">← Dashboard</a></div>
+      <div class="r">
+        <span class="msg" id="msg"></span>
+        <button class="ghost" id="preview">Preview</button>
+        <button class="ghost" id="download">Download</button>
+        <button class="save" id="publish">Save &amp; publish</button>
+        <a href="dashboard.html">← Dashboard</a>
+      </div>
     </header>
     <div class="wrap">
-      <div class="note">Edit here, click <strong>Save</strong> to download <strong>content.json</strong>, then upload that file to your repo root on GitHub. Your changes go live once it's committed. Images are embedded in the file, so keep them reasonably small.</div>
-
       <div class="tabs">
         <button class="on" data-t="modules">Modules</button>
         <button data-t="design">Design &amp; Colors</button>
         <button data-t="photos">Photos</button>
+        <button data-t="publish">Publishing</button>
       </div>
 
       <div class="panel on" id="p-modules">
@@ -86,7 +117,7 @@
           <h3>Continue Learning modules</h3>
           <div id="mods"></div>
           <div class="acts"><button class="btn ghost" id="addMod">+ Add module</button></div>
-          <div class="hint">Click a thumbnail to set an image. 4 modules show per dashboard page.</div>
+          <div class="hint">Click a thumbnail to upload and crop an image. 4 modules show per dashboard page.</div>
         </div>
       </div>
 
@@ -102,29 +133,66 @@
       </div>
 
       <div class="panel" id="p-photos">
+        <div class="block"><h3>Logo</h3><div class="imgbox" id="logoBox">Click to upload</div><div class="hint">Shown on the login, verify, and dashboard pages.</div></div>
+        <div class="block"><h3>Login background</h3><div class="imgbox" id="heroBox">Click to upload</div><div class="hint">Replaces the illustration on the login page.</div></div>
+      </div>
+
+      <div class="panel" id="p-publish">
         <div class="block">
-          <h3>Logo</h3>
-          <div class="imgbox" id="logoBox">Click to set</div>
-          <div class="hint">Shown on the login, verify, and dashboard pages.</div>
+          <h3>Publish directly to GitHub</h3>
+          <div class="field"><label>GitHub token</label><input type="password" id="ghToken" placeholder="github_pat_..."></div>
+          <div class="row">
+            <div class="field"><label>Owner</label><input type="text" id="ghOwner" value="boooobaaaa"></div>
+            <div class="field"><label>Repo</label><input type="text" id="ghRepo" value="takeoff"></div>
+            <div class="field"><label>Branch</label><input type="text" id="ghBranch" value="main"></div>
+          </div>
+          <div class="hint">
+            Create a <strong>fine-grained personal access token</strong> on GitHub with <strong>Contents: Read and write</strong> on just this repo, and paste it above. It's saved only in this browser.
+            Then <strong>Save &amp; publish</strong> commits <code>content.json</code> for you — live in about a minute. No token? Use <strong>Download</strong> and upload the file yourself.
+          </div>
         </div>
         <div class="block">
-          <h3>Login background</h3>
-          <div class="imgbox" id="heroBox">Click to set</div>
-          <div class="hint">Replaces the illustration on the login page.</div>
+          <h3>Change admin password</h3>
+          <div class="field"><label>New password</label><input type="password" id="np1"></div>
+          <div class="field"><label>Confirm new password</label><input type="password" id="np2"></div>
+          <button class="btn" id="changePw">Change password</button>
+          <div class="hint">This commits <code>security.json</code> to GitHub, so only your GitHub token can change it. Stored hashed, never as plain text. Takes effect in about a minute.</div>
         </div>
       </div>
     </div>
   </div>
 
-<script>
-/* =========================================================
-   SET YOUR ADMIN PASSWORD HERE.
-   Note: like a front-end gate, this is visible to anyone who
-   views the page source — use a password you don't reuse elsewhere.
-   ========================================================= */
-const ADMIN_PASSWORD = "unitedtakeoverconsole122026";
+  <!-- crop modal -->
+  <div class="cropm" id="cropm">
+    <div class="cropbox">
+      <div class="cropstage"><img id="cropImg"></div>
+      <div class="cropctrls">
+        <button data-a="zoomin">Zoom +</button>
+        <button data-a="zoomout">Zoom −</button>
+        <button data-a="rotate">Rotate</button>
+        <button class="ar on" data-ar="NaN">Free</button>
+        <button class="ar" data-ar="1">1:1</button>
+        <button class="ar" data-ar="1.9">Wide</button>
+        <span class="sp"></span>
+        <button data-a="cancel">Cancel</button>
+        <button class="primary" data-a="use">Use photo</button>
+      </div>
+    </div>
+  </div>
 
-let content = {
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.js"></script>
+<script>
+/* The admin password is stored HASHED in security.json (never plaintext).
+   Change it from the Publishing tab — that commits security.json, so only
+   your GitHub token can actually change it. */
+let pwHash = null;
+async function sha256(s){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ if(s&&s.pwHash) pwHash=s.pwHash; }).catch(()=>{});
+
+const DEFAULTS = {
   theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logo:"", hero:"" },
   modules:[
     { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
@@ -133,70 +201,143 @@ let content = {
     { cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"In Progress / Past Due", thumb:"" },
   ],
 };
+let content = JSON.parse(JSON.stringify(DEFAULTS));
 
-/* ---- password gate ---- */
+/* ---------- gate ---------- */
 document.getElementById("enter").addEventListener("click", login);
 document.getElementById("pw").addEventListener("keydown", e => { if(e.key==="Enter") login(); });
 async function login(){
   const err = document.getElementById("err");
-  if (document.getElementById("pw").value !== ADMIN_PASSWORD){ err.textContent = "Wrong password."; return; }
-  // load existing content.json if it exists
+  if (!pwHash){ err.textContent = "Couldn't load admin config (security.json)."; return; }
+  const h = await sha256(document.getElementById("pw").value);
+  if (h !== pwHash){ err.textContent = "Wrong password."; return; }
   try{ const c = await fetch("content.json",{cache:"no-store"}).then(r=>r.ok?r.json():null); if(c&&c.theme) content=c; }catch(e){}
+  const t = localStorage.getItem("takeoff_gh_token"); if(t) ghToken.value = t;
   hydrate();
-  document.getElementById("gate").style.display = "none";
-  document.getElementById("app").style.display = "block";
+  gate.style.display="none"; app.style.display="block";
 }
 
-/* ---- tabs ---- */
+/* ---------- tabs ---------- */
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
   document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
   b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
 }));
 
-/* ---- image picker → data URL ---- */
-function pickFile(cb){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>i.files[0]&&cb(i.files[0]); i.click(); }
-function toDataUrl(file){ return new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(file); }); }
+/* ---------- cropper ---------- */
+let cropper=null, cropDone=null, cropOpts={};
+function openCropper(file, opts, done){
+  cropDone=done; cropOpts=opts||{};
+  const url=URL.createObjectURL(file);
+  cropImg.src=url; cropm.classList.add("open");
+  if(cropper) cropper.destroy();
+  cropper=new Cropper(cropImg,{ viewMode:1, autoCropArea:1, background:false, aspectRatio:opts.aspect });
+  document.querySelectorAll(".cropctrls .ar").forEach(b=>b.classList.toggle("on", b.dataset.ar===String(opts.aspect)||(isNaN(opts.aspect)&&b.dataset.ar==="NaN")));
+}
+document.querySelectorAll(".cropctrls [data-a]").forEach(b => b.addEventListener("click", () => {
+  const a=b.dataset.a;
+  if(a==="zoomin") cropper.zoom(0.1);
+  if(a==="zoomout") cropper.zoom(-0.1);
+  if(a==="rotate") cropper.rotate(90);
+  if(a==="cancel"){ cropm.classList.remove("open"); cropper.destroy(); cropper=null; }
+  if(a==="use"){
+    const canvas=cropper.getCroppedCanvas({ maxWidth:cropOpts.maxW||1200 });
+    const url=canvas.toDataURL(cropOpts.png?"image/png":"image/jpeg", 0.9);
+    cropm.classList.remove("open"); cropper.destroy(); cropper=null;
+    cropDone(url);
+  }
+}));
+document.querySelectorAll(".cropctrls .ar").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".cropctrls .ar").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+  cropper.setAspectRatio(b.dataset.ar==="NaN"?NaN:parseFloat(b.dataset.ar));
+}));
+function pickImage(opts, done){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>i.files[0]&&openCropper(i.files[0],opts,done); i.click(); }
 
-/* ---- modules ---- */
+/* ---------- modules ---------- */
 const mods = document.getElementById("mods");
+const CATS = ["Online Class","Curriculum"];
 function renderMods(){
   mods.innerHTML = content.modules.map((m,i)=>`
     <div class="mod">
       <div class="thumb" data-i="${i}" style="${m.thumb?`background-image:url('${m.thumb}')`:''}">${m.thumb?'':'+ img'}</div>
       <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
-      <select data-i="${i}" data-k="cat">
-        <option ${m.cat==="Online Class"?"selected":""}>Online Class</option>
-        <option ${m.cat==="Curriculum"?"selected":""}>Curriculum</option>
-      </select>
+      <div class="dd" data-i="${i}">
+        <div class="dd-sel">${m.cat||CATS[0]}</div>
+        <div class="dd-list">${CATS.map(c=>`<div class="dd-opt" data-v="${c}">${c}</div>`).join("")}</div>
+      </div>
       <input value="${(m.status||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="status" placeholder="Status">
       <button class="del" data-i="${i}">×</button>
     </div>`).join("");
 }
 mods.addEventListener("input", e => { const t=e.target; if(t.dataset.k) content.modules[t.dataset.i][t.dataset.k]=t.value; });
 mods.addEventListener("click", e => {
-  if (e.target.classList.contains("del")){ content.modules.splice(e.target.dataset.i,1); renderMods(); }
-  if (e.target.classList.contains("thumb")){ const i=e.target.dataset.i; pickFile(async f=>{ content.modules[i].thumb=await toDataUrl(f); renderMods(); }); }
+  const t=e.target;
+  if(t.classList.contains("del")){ content.modules.splice(t.dataset.i,1); renderMods(); return; }
+  if(t.classList.contains("thumb")){ const i=t.dataset.i; pickImage({aspect:1.9,maxW:700}, url=>{ content.modules[i].thumb=url; renderMods(); }); return; }
+  if(t.classList.contains("dd-sel")){ t.parentElement.classList.toggle("open"); return; }
+  if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i].cat=t.dataset.v; renderMods(); return; }
 });
+document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); });
 document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",title:"New module",status:"Registered",thumb:""}); renderMods(); });
 
-/* ---- design + photos ---- */
+/* ---------- design + photos ---------- */
 function hydrate(){
   cDash.value=content.theme.dashBar||"#4a2a8f"; cAccent.value=content.theme.accent||"#5b2d9c"; cVerify.value=content.theme.verifyBar||"#1961e8";
-  logoBox.style.backgroundImage=content.theme.logo?`url('${content.theme.logo}')`:""; logoBox.textContent=content.theme.logo?"":"Click to set";
-  heroBox.style.backgroundImage=content.theme.hero?`url('${content.theme.hero}')`:""; heroBox.textContent=content.theme.hero?"":"Click to set";
+  logoBox.style.backgroundImage=content.theme.logo?`url('${content.theme.logo}')`:""; logoBox.textContent=content.theme.logo?"":"Click to upload";
+  heroBox.style.backgroundImage=content.theme.hero?`url('${content.theme.hero}')`:""; heroBox.textContent=content.theme.hero?"":"Click to upload";
   renderMods();
 }
 cDash.addEventListener("input", ()=> content.theme.dashBar=cDash.value);
 cAccent.addEventListener("input", ()=> content.theme.accent=cAccent.value);
 cVerify.addEventListener("input", ()=> content.theme.verifyBar=cVerify.value);
-logoBox.addEventListener("click", ()=> pickFile(async f=>{ content.theme.logo=await toDataUrl(f); hydrate(); }));
-heroBox.addEventListener("click", ()=> pickFile(async f=>{ content.theme.hero=await toDataUrl(f); hydrate(); }));
+logoBox.addEventListener("click", ()=> pickImage({aspect:NaN,maxW:400,png:true}, url=>{ content.theme.logo=url; hydrate(); }));
+heroBox.addEventListener("click", ()=> pickImage({aspect:NaN,maxW:1600}, url=>{ content.theme.hero=url; hydrate(); }));
 
-/* ---- save → download content.json ---- */
-document.getElementById("save").addEventListener("click", ()=>{
-  const blob = new Blob([JSON.stringify(content,null,2)], {type:"application/json"});
+/* ---------- preview / download / publish ---------- */
+document.getElementById("preview").addEventListener("click", ()=>{
+  localStorage.setItem("takeoff_preview", JSON.stringify(content));
+  window.open("dashboard.html?preview=1", "_blank");
+});
+document.getElementById("download").addEventListener("click", ()=>{
+  const blob=new Blob([JSON.stringify(content,null,2)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="content.json"; a.click();
+});
+ghToken.addEventListener("change", ()=> localStorage.setItem("takeoff_gh_token", ghToken.value.trim()));
+function getToken(){ return (ghToken.value||localStorage.getItem("takeoff_gh_token")||"").trim(); }
+function flash(text, good){ const msg=document.getElementById("msg"); msg.style.color=good?"#b9f5c9":"#ffd27a"; msg.textContent=text; setTimeout(()=>msg.textContent="",4000); }
+
+async function commitFile(path, text, message){
+  const token=getToken(); if(!token) return {ok:false, err:"no-token"};
+  localStorage.setItem("takeoff_gh_token", token);
+  const owner=ghOwner.value.trim(), repo=ghRepo.value.trim(), branch=ghBranch.value.trim()||"main";
+  const api=`https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const H={ Authorization:`Bearer ${token}`, Accept:"application/vnd.github+json" };
+  try{
+    let sha; const g=await fetch(`${api}?ref=${branch}`,{headers:H}); if(g.ok) sha=(await g.json()).sha;
+    const b64=btoa(unescape(encodeURIComponent(text)));
+    const body={ message, content:b64, branch }; if(sha) body.sha=sha;
+    const put=await fetch(api,{method:"PUT", headers:{...H,"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    if(put.ok) return {ok:true};
+    const e=await put.json().catch(()=>({})); return {ok:false, err:e.message||"failed"};
+  }catch(err){ return {ok:false, err:"failed"}; }
+}
+
+document.getElementById("publish").addEventListener("click", async ()=>{
+  if(!getToken()){ flash("Add a GitHub token (Publishing tab)", false); return; }
+  const msg=document.getElementById("msg"); msg.style.color="#b9f5c9"; msg.textContent="Publishing…";
+  const r=await commitFile("content.json", JSON.stringify(content,null,2), "Update content.json via admin console");
+  flash(r.ok ? "Published ✓ live in ~1 min" : (r.err==="no-token" ? "Add a GitHub token" : "Publish failed: "+r.err), r.ok);
+});
+
+document.getElementById("changePw").addEventListener("click", async ()=>{
+  const a=np1.value, b=np2.value;
+  if(!a || a.length<6){ flash("Password must be 6+ characters", false); return; }
+  if(a!==b){ flash("Passwords don't match", false); return; }
+  if(!getToken()){ flash("Only your GitHub token can change the password — add it above", false); return; }
+  const msg=document.getElementById("msg"); msg.style.color="#b9f5c9"; msg.textContent="Changing…";
+  const r=await commitFile("security.json", JSON.stringify({pwHash: await sha256(a)}, null, 2), "Change admin password");
+  if(r.ok){ pwHash=await sha256(a); np1.value=np2.value=""; flash("Password changed ✓ live in ~1 min", true); }
+  else flash(r.err==="no-token" ? "Add a GitHub token" : "Change failed", false);
 });
 </script>
 </body>

@@ -105,12 +105,17 @@ if (CONFIG.apiBase && !robloxUrl){ location.replace(CONFIG.loginUrl); }
 const btn = document.getElementById("continueBtn");
 const status = document.getElementById("status");
 
-/* admin-managed logo + bar colour from content.json */
-fetch("content.json", {cache:"no-store"}).then(r => r.json()).then(d => {
-  if (!d || !d.theme) return;
-  if (d.theme.verifyBar) document.querySelector(".card-top").style.background = d.theme.verifyBar;
-  if (d.theme.logo){ const m = document.querySelector(".mark"); if(m) m.innerHTML = `<img src="${d.theme.logo}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`; }
-}).catch(()=>{});
+/* admin-managed logo + bar colour from content.json (or a pending preview) */
+(function(){
+  function apply(d){
+    if (!d || !d.theme) return;
+    if (d.theme.verifyBar) document.querySelector(".card-top").style.background = d.theme.verifyBar;
+    if (d.theme.logo){ const m = document.querySelector(".mark"); if(m) m.innerHTML = `<img src="${d.theme.logo}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`; }
+  }
+  const prev = new URLSearchParams(location.search).get("preview");
+  if (prev && localStorage.getItem("takeoff_preview")){ try{ apply(JSON.parse(localStorage.getItem("takeoff_preview"))); return; }catch(e){} }
+  fetch("content.json", {cache:"no-store"}).then(r => r.json()).then(apply).catch(()=>{});
+})();
 
 btn.addEventListener("click", () => {
   btn.disabled = true;

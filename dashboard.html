@@ -133,12 +133,18 @@
   .dots span{ width:8px; height:8px; border-radius:50%; background:#cfd4dc; }
   .dots span.on{ background:var(--accent); }
 
-  /* admin console button */
-  .admin-fab{ position:fixed; right:24px; bottom:24px; background:#101b45; color:#fff;
-    padding:13px 20px; border-radius:30px; font-weight:600; font-size:14px; z-index:60;
-    box-shadow:0 6px 22px rgba(16,27,69,.35); display:flex; align-items:center; gap:9px; }
-  .admin-fab:hover{ background:#19276a; }
-  .admin-fab svg{ width:17px; height:17px; }
+  /* footer */
+  .footer{ background:#e9eaec; border-top:1px solid #dadce0; padding:26px 0; margin-top:24px; }
+  .f-wrap{ max-width:1180px; margin:0 auto; padding:0 26px; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; }
+  .f-brand{ display:flex; align-items:center; gap:12px; }
+  .f-brand svg{ width:32px; height:32px; }
+  .f-brand span{ font-size:22px; font-weight:700; color:#2b2f38; letter-spacing:.3px; }
+  .f-meta{ text-align:right; font-size:13px; color:#5a6069; line-height:1.8; }
+  .f-links a{ color:var(--accent); text-decoration:none; }
+  .f-links a:hover{ text-decoration:underline; }
+  .totop{ position:fixed; right:26px; bottom:26px; width:46px; height:46px; border-radius:50%; background:#111; color:#fff; border:none; cursor:pointer; z-index:60; box-shadow:0 4px 14px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; }
+  .totop svg{ width:20px; height:20px; }
+  @media (max-width:720px){ .f-wrap{ flex-direction:column; align-items:flex-start; } .f-meta{ text-align:left; } }
 
   @media (max-width:880px){
     .content{ grid-template-columns:1fr; margin-top:-60px; }
@@ -239,10 +245,20 @@
     </main>
   </div>
 
-  <a class="admin-fab" href="admin.html">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1A1.6 1.6 0 0 0 6.6 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1-2.7H3a2 2 0 0 1 0-4h.1A1.6 1.6 0 0 0 4.6 6.6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
-    Admin Console
-  </a>
+  <footer class="footer">
+    <div class="f-wrap">
+      <div class="f-brand">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="18" fill="#4a2a8f"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><circle cx="50" cy="50" r="28"/><path d="M22 50H78 M50 22V78"/><path d="M29 35 Q50 49 71 35 M29 65 Q50 51 71 65"/></g></svg>
+        <span>Takeoff</span>
+      </div>
+      <div class="f-meta">
+        <div>Version: 2.0</div>
+        <div>Powered by Takeoff · © 2026 Your Group Name</div>
+        <div class="f-links">All Rights Reserved. <a href="terms.html">Terms</a> - <a href="privacy.html">Privacy</a> - <a href="#">Cookies</a> - <a href="#">Feedback</a> - <a href="admin.html">Console</a></div>
+      </div>
+    </div>
+  </footer>
+  <button class="totop" id="totop" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 15l6-6 6 6"/></svg></button>
 
 <script>
 const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1", loginUrl: "index.html" };
@@ -303,10 +319,20 @@ function applyTheme(t){
   if(t.logo){ const svg=document.querySelector('.topbar .logo svg'); if(svg){ const img=document.createElement('img'); img.src=t.logo; img.style.cssText='height:34px;width:auto;display:block;'; svg.replaceWith(img); } }
 }
 
-fetch("content.json", {cache:"no-store"}).then(r=>r.json()).then(d=>{
+function loadContent(cb){
+  const prev = new URLSearchParams(location.search).get("preview");
+  if (prev && localStorage.getItem("takeoff_preview")){
+    try { cb(JSON.parse(localStorage.getItem("takeoff_preview"))); return; } catch(e){}
+  }
+  fetch("content.json", {cache:"no-store"}).then(r=>r.json()).then(cb).catch(()=>{});
+}
+loadContent(d => {
   if(d && d.theme) applyTheme(d.theme);
   if(d && Array.isArray(d.modules) && d.modules.length){ courses = d.modules; renderCourses(); }
-}).catch(()=>{});
+});
+
+/* back to top */
+document.getElementById("totop").addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
 /* ---- carousel: exactly 4 per page, arrows page through ---- */
 function pageStep(){ const c = rail.querySelector(".course"); return c ? (c.getBoundingClientRect().width + 16) * 4 : rail.clientWidth; }

@@ -82,7 +82,7 @@
   /* ---------- LOGIN FORM ---------- */
   .form-area{ flex:1 1 auto; max-width:540px; }
   .field{ margin-bottom:30px; }
-  .field label{ display:block; font-size:22px; font-weight:400; margin-bottom:14px; }
+  .field label{ display:block; font-size:22px; font-weight:600; margin-bottom:14px; }
   .field input{
     width:100%; height:66px;
     background:var(--field-bg); color:var(--field-text);
@@ -125,7 +125,7 @@
   .alliance{ display:flex; align-items:center; gap:14px; margin-bottom:34px; opacity:.95; }
   .alliance .star svg{ width:34px; height:34px; display:block; }
   .alliance .label{ font-size:26px; font-weight:300; letter-spacing:1px; }
-  .copyright{ font-size:15px; color:#d8d8d8; }
+  .copyright{ font-size:15px; font-weight:400; color:#d8d8d8; }
 
   /* ---------- RIGHT HERO ---------- */
   .hero{
@@ -310,19 +310,24 @@ if (CONFIG.heroImage){
   }
 }
 
-/* admin-managed art from content.json (overrides the built-ins above) */
-fetch("content.json", {cache:"no-store"}).then(r => r.json()).then(d => {
-  if (!d || !d.theme) return;
-  if (d.theme.logo){
-    const mark = document.querySelector(".brand-mark");
-    if (mark) mark.innerHTML = `<img src="${d.theme.logo}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+/* admin-managed art from content.json (or a pending preview), overrides built-ins */
+(function(){
+  function apply(d){
+    if (!d || !d.theme) return;
+    if (d.theme.logo){
+      const mark = document.querySelector(".brand-mark");
+      if (mark) mark.innerHTML = `<img src="${d.theme.logo}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+    }
+    if (d.theme.hero){
+      const hero = document.querySelector(".hero");
+      if (hero){ hero.style.background = `url('${d.theme.hero}') center/cover no-repeat`;
+        hero.querySelectorAll(".land,.plane,.sea").forEach(el => el.style.display = "none"); }
+    }
   }
-  if (d.theme.hero){
-    const hero = document.querySelector(".hero");
-    if (hero){ hero.style.background = `url('${d.theme.hero}') center/cover no-repeat`;
-      hero.querySelectorAll(".land,.plane,.sea").forEach(el => el.style.display = "none"); }
-  }
-}).catch(()=>{});
+  const prev = new URLSearchParams(location.search).get("preview");
+  if (prev && localStorage.getItem("takeoff_preview")){ try{ apply(JSON.parse(localStorage.getItem("takeoff_preview"))); return; }catch(e){} }
+  fetch("content.json", {cache:"no-store"}).then(r => r.json()).then(apply).catch(()=>{});
+})();
 
 /* ---------- idle timeout ---------- */
 let idleTimer = null;
