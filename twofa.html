@@ -110,7 +110,8 @@ const status = document.getElementById("status");
   function apply(d){
     if (!d || !d.theme) return;
     if (d.theme.verifyBar) document.querySelector(".card-top").style.background = d.theme.verifyBar;
-    if (d.theme.logo){ const m = document.querySelector(".mark"); if(m) m.innerHTML = `<img src="${d.theme.logo}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`; }
+    const lg = d.theme.logoVerify || d.theme.logo;
+    if (lg){ const m = document.querySelector(".mark"); if(m) m.innerHTML = `<img src="${lg}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`; }
   }
   const prev = new URLSearchParams(location.search).get("preview");
   if (prev && localStorage.getItem("takeoff_preview")){ try{ apply(JSON.parse(localStorage.getItem("takeoff_preview"))); return; }catch(e){} }

@@ -100,7 +100,7 @@
         <span class="msg" id="msg"></span>
         <button class="ghost" id="preview">Preview</button>
         <button class="ghost" id="download">Download</button>
-        <button class="save" id="publish">Save &amp; publish</button>
+        <button class="save" id="publish">Save &amp; Publish</button>
         <a href="dashboard.html">← Dashboard</a>
       </div>
     </header>
@@ -114,7 +114,7 @@
 
       <div class="panel on" id="p-modules">
         <div class="block">
-          <h3>Continue Learning modules</h3>
+          <h3>Continue Learning Modules</h3>
           <div id="mods"></div>
           <div class="acts"><button class="btn ghost" id="addMod">+ Add module</button></div>
           <div class="hint">Click a thumbnail to upload and crop an image. 4 modules show per dashboard page.</div>
@@ -133,14 +133,17 @@
       </div>
 
       <div class="panel" id="p-photos">
-        <div class="block"><h3>Logo</h3><div class="imgbox" id="logoBox">Click to upload</div><div class="hint">Shown on the login, verify, and dashboard pages.</div></div>
-        <div class="block"><h3>Login background</h3><div class="imgbox" id="heroBox">Click to upload</div><div class="hint">Replaces the illustration on the login page.</div></div>
+        <div class="block"><h3>Login Logo</h3><div class="imgbox" id="logoLoginBox">Click to upload</div></div>
+        <div class="block"><h3>Verification Logo</h3><div class="imgbox" id="logoVerifyBox">Click to upload</div></div>
+        <div class="block"><h3>Dashboard Logo</h3><div class="imgbox" id="logoDashBox">Click to upload</div><div class="hint">Shown in the dashboard top bar.</div></div>
+        <div class="block"><h3>Footer Logo</h3><div class="imgbox" id="logoFooterBox">Click to upload</div><div class="hint">Shown in the dashboard footer.</div></div>
+        <div class="block"><h3>Login Background</h3><div class="imgbox" id="heroBox">Click to upload</div><div class="hint">Replaces the illustration on the login page.</div></div>
       </div>
 
       <div class="panel" id="p-publish">
         <div class="block">
           <h3>Publish directly to GitHub</h3>
-          <div class="field"><label>GitHub token</label><input type="password" id="ghToken" placeholder="github_pat_..."></div>
+          <div class="field"><label>GitHub Token</label><input type="password" id="ghToken" placeholder="github_pat_..."></div>
           <div class="row">
             <div class="field"><label>Owner</label><input type="text" id="ghOwner" value="boooobaaaa"></div>
             <div class="field"><label>Repo</label><input type="text" id="ghRepo" value="takeoff"></div>
@@ -148,13 +151,13 @@
           </div>
           <div class="hint">
             Create a <strong>fine-grained personal access token</strong> on GitHub with <strong>Contents: Read and write</strong> on just this repo, and paste it above. It's saved only in this browser.
-            Then <strong>Save &amp; publish</strong> commits <code>content.json</code> for you — live in about a minute. No token? Use <strong>Download</strong> and upload the file yourself.
+            Then <strong>Save &amp; Publish</strong> commits <code>content.json</code> for you — live in about a minute. No token? Use <strong>Download</strong> and upload the file yourself.
           </div>
         </div>
         <div class="block">
           <h3>Change admin password</h3>
-          <div class="field"><label>New password</label><input type="password" id="np1"></div>
-          <div class="field"><label>Confirm new password</label><input type="password" id="np2"></div>
+          <div class="field"><label>New Password</label><input type="password" id="np1"></div>
+          <div class="field"><label>Confirm New Password</label><input type="password" id="np2"></div>
           <button class="btn" id="changePw">Change password</button>
           <div class="hint">This commits <code>security.json</code> to GitHub, so only your GitHub token can change it. Stored hashed, never as plain text. Takes effect in about a minute.</div>
         </div>
@@ -193,7 +196,7 @@ async function sha256(s){
 fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ if(s&&s.pwHash) pwHash=s.pwHash; }).catch(()=>{});
 
 const DEFAULTS = {
-  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logo:"", hero:"" },
+  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"" },
   modules:[
     { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
     { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", thumb:"" },
@@ -281,16 +284,21 @@ document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.
 document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",title:"New module",status:"Registered",thumb:""}); renderMods(); });
 
 /* ---------- design + photos ---------- */
+function setBox(id,val){ const b=document.getElementById(id); if(!b)return; b.style.backgroundImage=val?`url('${val}')`:""; b.textContent=val?"":"Click to upload"; }
 function hydrate(){
   cDash.value=content.theme.dashBar||"#4a2a8f"; cAccent.value=content.theme.accent||"#5b2d9c"; cVerify.value=content.theme.verifyBar||"#1961e8";
-  logoBox.style.backgroundImage=content.theme.logo?`url('${content.theme.logo}')`:""; logoBox.textContent=content.theme.logo?"":"Click to upload";
-  heroBox.style.backgroundImage=content.theme.hero?`url('${content.theme.hero}')`:""; heroBox.textContent=content.theme.hero?"":"Click to upload";
+  setBox("logoLoginBox", content.theme.logoLogin);
+  setBox("logoVerifyBox", content.theme.logoVerify);
+  setBox("logoDashBox", content.theme.logoDash);
+  setBox("logoFooterBox", content.theme.logoFooter);
+  setBox("heroBox", content.theme.hero);
   renderMods();
 }
 cDash.addEventListener("input", ()=> content.theme.dashBar=cDash.value);
 cAccent.addEventListener("input", ()=> content.theme.accent=cAccent.value);
 cVerify.addEventListener("input", ()=> content.theme.verifyBar=cVerify.value);
-logoBox.addEventListener("click", ()=> pickImage({aspect:NaN,maxW:400,png:true}, url=>{ content.theme.logo=url; hydrate(); }));
+function wireLogo(id,key){ document.getElementById(id).addEventListener("click", ()=> pickImage({aspect:NaN,maxW:500,png:true}, url=>{ content.theme[key]=url; hydrate(); })); }
+wireLogo("logoLoginBox","logoLogin"); wireLogo("logoVerifyBox","logoVerify"); wireLogo("logoDashBox","logoDash"); wireLogo("logoFooterBox","logoFooter");
 heroBox.addEventListener("click", ()=> pickImage({aspect:NaN,maxW:1600}, url=>{ content.theme.hero=url; hydrate(); }));
 
 /* ---------- preview / download / publish ---------- */

@@ -162,7 +162,6 @@
           <path d="M29 35 Q50 49 71 35 M29 65 Q50 51 71 65"/>
         </g>
       </svg>
-      <span class="wm">TAKEOFF</span>
     </a>
     <div class="tools">
       <button aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
@@ -316,7 +315,10 @@ function applyTheme(t){
   const root = document.documentElement.style;
   if(t.dashBar) root.setProperty('--purple', t.dashBar);
   if(t.accent)  root.setProperty('--accent', t.accent);
-  if(t.logo){ const svg=document.querySelector('.topbar .logo svg'); if(svg){ const img=document.createElement('img'); img.src=t.logo; img.style.cssText='height:34px;width:auto;display:block;'; svg.replaceWith(img); } }
+  const dash = t.logoDash || t.logo;
+  if(dash){ const svg=document.querySelector('.topbar .logo svg'); if(svg){ const img=document.createElement('img'); img.src=dash; img.style.cssText='height:36px;width:auto;display:block;'; svg.replaceWith(img); } }
+  const foot = t.logoFooter || t.logo;
+  if(foot){ const fb=document.querySelector('.f-brand'); if(fb){ fb.innerHTML=`<img src="${foot}" alt="" style="height:36px;width:auto;display:block;">`; } }
 }
 
 function loadContent(cb){
