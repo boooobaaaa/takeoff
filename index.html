@@ -310,6 +310,20 @@ if (CONFIG.heroImage){
   }
 }
 
+/* admin-managed art from content.json (overrides the built-ins above) */
+fetch("content.json", {cache:"no-store"}).then(r => r.json()).then(d => {
+  if (!d || !d.theme) return;
+  if (d.theme.logo){
+    const mark = document.querySelector(".brand-mark");
+    if (mark) mark.innerHTML = `<img src="${d.theme.logo}" alt="" style="width:100%;height:100%;object-fit:contain;display:block;">`;
+  }
+  if (d.theme.hero){
+    const hero = document.querySelector(".hero");
+    if (hero){ hero.style.background = `url('${d.theme.hero}') center/cover no-repeat`;
+      hero.querySelectorAll(".land,.plane,.sea").forEach(el => el.style.display = "none"); }
+  }
+}).catch(()=>{});
+
 /* ---------- idle timeout ---------- */
 let idleTimer = null;
 let expired = false;

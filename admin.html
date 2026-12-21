@@ -8,13 +8,11 @@
   @font-face{ font-family:"Neue Plak"; font-weight:400; src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); font-display:swap; }
   @font-face{ font-family:"Neue Plak"; font-weight:600; src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); font-display:swap; }
   @font-face{ font-family:"Neue Plak"; font-weight:700; src:url("assets/fonts/NeuePlak-Bold.woff2") format("woff2"); font-display:swap; }
-  @font-face{ font-family:"Neue Plak"; font-weight:800; src:url("assets/fonts/NeuePlak-Black.woff2") format("woff2"); font-display:swap; }
   :root{ --accent:#5b2d9c; --ink:#232831; --muted:#6b7580; --line:#e6e8ee; --page:#f3f4f6; }
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{ font-family:"Neue Plak",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; background:var(--page); color:var(--ink); -webkit-font-smoothing:antialiased; }
   a{ color:inherit; }
 
-  /* password gate */
   .gate{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
   .gate .card{ width:100%; max-width:380px; background:#fff; border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.12); overflow:hidden; padding:0 40px 36px; }
   .gate .bar{ height:8px; background:#101b45; margin:0 -40px 34px; }
@@ -26,38 +24,37 @@
   .gate button{ width:100%; height:50px; margin-top:16px; border:none; border-radius:8px; background:#101b45; color:#fff; font-family:inherit; font-size:16px; font-weight:600; cursor:pointer; }
   .gate .err{ color:#c0392b; font-size:14px; margin-top:12px; min-height:16px; }
 
-  /* console */
   .app{ display:none; }
-  .topbar{ height:60px; background:#101b45; display:flex; align-items:center; justify-content:space-between; padding:0 26px; }
+  .topbar{ height:60px; background:#101b45; display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:sticky; top:0; z-index:10; }
   .topbar .t{ color:#fff; font-weight:700; font-size:18px; }
+  .topbar .r{ display:flex; align-items:center; gap:18px; }
   .topbar a{ color:#c7cfe6; text-decoration:none; font-size:14px; font-weight:600; }
-  .wrap{ max-width:900px; margin:0 auto; padding:30px 26px 70px; }
-  .banner{ background:#fef3dd; border-left:4px solid #e3b14a; border-radius:8px; padding:14px 18px; font-size:14px; line-height:1.5; margin-bottom:26px; }
+  .topbar .save{ background:var(--accent); color:#fff; border:none; border-radius:8px; padding:9px 18px; font-family:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+  .wrap{ max-width:900px; margin:0 auto; padding:26px 26px 70px; }
+  .note{ background:#eef2fb; border-left:4px solid #1961e8; border-radius:8px; padding:13px 16px; font-size:13.5px; line-height:1.5; margin-bottom:22px; }
   .tabs{ display:flex; gap:8px; margin-bottom:22px; }
   .tabs button{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--muted); }
   .tabs button.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
-  .panel{ display:none; }
-  .panel.on{ display:block; }
+  .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:1.6fr 1fr 1.2fr auto; gap:10px; margin-bottom:10px; }
-  .mod input, .mod select{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; }
+  .mod{ display:grid; grid-template-columns:70px 1.6fr 1fr 1.2fr auto; gap:10px; align-items:center; margin-bottom:12px; }
+  .mod input, .mod select{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
   .mod input:focus, .mod select:focus{ border-color:var(--accent); }
-  .mod .del{ border:none; background:#f3eef9; color:var(--accent); border-radius:7px; width:42px; cursor:pointer; font-size:18px; }
-  .row{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
-  .field{ margin-bottom:14px; }
-  .field label{ font-size:14px; font-weight:600; display:block; margin-bottom:6px; }
-  .field input{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; width:280px; max-width:100%; }
-  .field input[type=color]{ width:52px; padding:3px; }
+  .thumb{ width:70px; height:42px; border-radius:6px; background:#eceef3 center/cover; cursor:pointer; border:1px dashed #c7ccd6; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:11px; overflow:hidden; }
+  .mod .del{ border:none; background:#f3eef9; color:var(--accent); border-radius:7px; width:42px; height:42px; cursor:pointer; font-size:18px; }
+  .acts{ display:flex; gap:10px; margin-top:6px; }
   .btn{ border:none; background:var(--accent); color:#fff; border-radius:8px; padding:10px 18px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .btn.ghost{ background:#f3eef9; color:var(--accent); }
-  .acts{ display:flex; gap:10px; margin-top:8px; }
-  textarea{ width:100%; min-height:120px; border:1px solid var(--line); border-radius:8px; padding:12px; font-family:ui-monospace,Menlo,monospace; font-size:13px; margin-top:12px; display:none; }
+  .row{ display:flex; gap:22px; flex-wrap:wrap; }
+  .field{ margin-bottom:16px; }
+  .field label{ font-size:14px; font-weight:600; display:block; margin-bottom:8px; }
+  .field input[type=color]{ width:54px; height:40px; border:1px solid var(--line); border-radius:7px; padding:3px; }
+  .imgbox{ width:220px; height:120px; border:1px dashed #c7ccd6; border-radius:10px; background:#f7f8fa center/cover; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:13px; cursor:pointer; overflow:hidden; }
   .hint{ font-size:13px; color:var(--muted); margin-top:8px; }
 </style>
 </head>
 <body>
-  <!-- password gate -->
   <section class="gate" id="gate">
     <div class="card">
       <div class="bar"></div>
@@ -70,11 +67,13 @@
     </div>
   </section>
 
-  <!-- console -->
   <div class="app" id="app">
-    <header class="topbar"><span class="t">Admin Console</span><a href="dashboard.html">← Back to dashboard</a></header>
+    <header class="topbar">
+      <span class="t">Admin Console</span>
+      <div class="r"><button class="save" id="save">Save &amp; download content.json</button><a href="dashboard.html">← Dashboard</a></div>
+    </header>
     <div class="wrap">
-      <div class="banner">Preview mode. You can build your module list and design here and export it now. Saving changes for <strong>everyone</strong> connects to Supabase through the admin backend — that's the next step to wire up.</div>
+      <div class="note">Edit here, click <strong>Save</strong> to download <strong>content.json</strong>, then upload that file to your repo root on GitHub. Your changes go live once it's committed. Images are embedded in the file, so keep them reasonably small.</div>
 
       <div class="tabs">
         <button class="on" data-t="modules">Modules</button>
@@ -82,101 +81,122 @@
         <button data-t="photos">Photos</button>
       </div>
 
-      <!-- modules -->
       <div class="panel on" id="p-modules">
         <div class="block">
           <h3>Continue Learning modules</h3>
           <div id="mods"></div>
-          <div class="acts">
-            <button class="btn ghost" id="addMod">+ Add module</button>
-            <button class="btn" id="exportMods">Export JSON</button>
-          </div>
-          <textarea id="modOut" readonly></textarea>
-          <div class="hint">4 modules show per page on the dashboard; the arrow pages through the rest.</div>
+          <div class="acts"><button class="btn ghost" id="addMod">+ Add module</button></div>
+          <div class="hint">Click a thumbnail to set an image. 4 modules show per dashboard page.</div>
         </div>
       </div>
 
-      <!-- design -->
       <div class="panel" id="p-design">
         <div class="block">
           <h3>Colors</h3>
           <div class="row">
-            <div class="field"><label>Top bar (dashboard)</label><input type="color" id="cBar" value="#4a2a8f"></div>
-            <div class="field"><label>Accent</label><input type="color" id="cAccent" value="#5b2d9c"></div>
-            <div class="field"><label>Verify bar</label><input type="color" id="cVerify" value="#1961e8"></div>
+            <div class="field"><label>Dashboard bar</label><input type="color" id="cDash"></div>
+            <div class="field"><label>Accent</label><input type="color" id="cAccent"></div>
+            <div class="field"><label>Verify bar</label><input type="color" id="cVerify"></div>
           </div>
-          <button class="btn" id="exportDesign">Export colors</button>
-          <textarea id="designOut" readonly></textarea>
         </div>
       </div>
 
-      <!-- photos -->
       <div class="panel" id="p-photos">
         <div class="block">
-          <h3>Images</h3>
-          <div class="field"><label>Login logo</label><input id="imgLogo" placeholder="assets/logo.png"></div>
-          <div class="field"><label>Login background</label><input id="imgHero" placeholder="assets/hero.jpg"></div>
-          <div class="hint">Drop the files in your repo's <strong>assets/</strong> folder with these names, then set the paths in <strong>index.html</strong> (CONFIG.logoImage / CONFIG.heroImage). Module thumbnails will become image slots once the backend is wired.</div>
+          <h3>Logo</h3>
+          <div class="imgbox" id="logoBox">Click to set</div>
+          <div class="hint">Shown on the login, verify, and dashboard pages.</div>
+        </div>
+        <div class="block">
+          <h3>Login background</h3>
+          <div class="imgbox" id="heroBox">Click to set</div>
+          <div class="hint">Replaces the illustration on the login page.</div>
         </div>
       </div>
     </div>
   </div>
 
 <script>
-const CONFIG = { apiBase:"https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1", loginUrl:"index.html" };
+/* =========================================================
+   SET YOUR ADMIN PASSWORD HERE.
+   Note: like a front-end gate, this is visible to anyone who
+   views the page source — use a password you don't reuse elsewhere.
+   ========================================================= */
+const ADMIN_PASSWORD = "changeme";
 
-/* must be a signed-in staffer to even see this page */
-if (CONFIG.apiBase && !sessionStorage.getItem("takeoff_session")){ location.replace(CONFIG.loginUrl); }
+let content = {
+  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logo:"", hero:"" },
+  modules:[
+    { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
+    { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", thumb:"" },
+    { cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered / Past Due", thumb:"" },
+    { cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"In Progress / Past Due", thumb:"" },
+  ],
+};
 
-/* password gate — becomes a real server check once the admin function is built.
-   For now it unlocks the preview so you can design the console. */
-document.getElementById("enter").addEventListener("click", unlock);
-document.getElementById("pw").addEventListener("keydown", e => { if(e.key==="Enter") unlock(); });
-function unlock(){
+/* ---- password gate ---- */
+document.getElementById("enter").addEventListener("click", login);
+document.getElementById("pw").addEventListener("keydown", e => { if(e.key==="Enter") login(); });
+async function login(){
+  const err = document.getElementById("err");
+  if (document.getElementById("pw").value !== ADMIN_PASSWORD){ err.textContent = "Wrong password."; return; }
+  // load existing content.json if it exists
+  try{ const c = await fetch("content.json",{cache:"no-store"}).then(r=>r.ok?r.json():null); if(c&&c.theme) content=c; }catch(e){}
+  hydrate();
   document.getElementById("gate").style.display = "none";
   document.getElementById("app").style.display = "block";
 }
 
-/* tabs */
+/* ---- tabs ---- */
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
-  document.querySelectorAll(".panel").forEach(x => x.classList.remove("on"));
-  b.classList.add("on");
-  document.getElementById("p-" + b.dataset.t).classList.add("on");
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
 }));
 
-/* modules editor */
-let MODS = [
-  { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered" },
-  { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due" },
-  { cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered / Past Due" },
-  { cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"In Progress / Past Due" },
-];
+/* ---- image picker → data URL ---- */
+function pickFile(cb){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>i.files[0]&&cb(i.files[0]); i.click(); }
+function toDataUrl(file){ return new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(file); }); }
+
+/* ---- modules ---- */
 const mods = document.getElementById("mods");
 function renderMods(){
-  mods.innerHTML = MODS.map((m,i) => `
+  mods.innerHTML = content.modules.map((m,i)=>`
     <div class="mod">
-      <input value="${m.title.replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
+      <div class="thumb" data-i="${i}" style="${m.thumb?`background-image:url('${m.thumb}')`:''}">${m.thumb?'':'+ img'}</div>
+      <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
       <select data-i="${i}" data-k="cat">
         <option ${m.cat==="Online Class"?"selected":""}>Online Class</option>
         <option ${m.cat==="Curriculum"?"selected":""}>Curriculum</option>
       </select>
-      <input value="${m.status.replace(/"/g,'&quot;')}" data-i="${i}" data-k="status" placeholder="Status">
-      <button class="del" data-i="${i}" title="Remove">×</button>
+      <input value="${(m.status||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="status" placeholder="Status">
+      <button class="del" data-i="${i}">×</button>
     </div>`).join("");
 }
-renderMods();
-mods.addEventListener("input", e => { const t=e.target; if(t.dataset.k) MODS[t.dataset.i][t.dataset.k]=t.value; });
-mods.addEventListener("click", e => { if(e.target.classList.contains("del")){ MODS.splice(e.target.dataset.i,1); renderMods(); } });
-document.getElementById("addMod").addEventListener("click", () => { MODS.push({cat:"Online Class",title:"New module",status:"Registered"}); renderMods(); });
-document.getElementById("exportMods").addEventListener("click", () => {
-  const out = document.getElementById("modOut"); out.style.display="block"; out.value = JSON.stringify(MODS, null, 2); out.select();
+mods.addEventListener("input", e => { const t=e.target; if(t.dataset.k) content.modules[t.dataset.i][t.dataset.k]=t.value; });
+mods.addEventListener("click", e => {
+  if (e.target.classList.contains("del")){ content.modules.splice(e.target.dataset.i,1); renderMods(); }
+  if (e.target.classList.contains("thumb")){ const i=e.target.dataset.i; pickFile(async f=>{ content.modules[i].thumb=await toDataUrl(f); renderMods(); }); }
 });
+document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",title:"New module",status:"Registered",thumb:""}); renderMods(); });
 
-/* design export */
-document.getElementById("exportDesign").addEventListener("click", () => {
-  const out = document.getElementById("designOut"); out.style.display="block";
-  out.value = `--purple (bar): ${cBar.value}\n--accent: ${cAccent.value}\nverify top bar: ${cVerify.value}`;
+/* ---- design + photos ---- */
+function hydrate(){
+  cDash.value=content.theme.dashBar||"#4a2a8f"; cAccent.value=content.theme.accent||"#5b2d9c"; cVerify.value=content.theme.verifyBar||"#1961e8";
+  logoBox.style.backgroundImage=content.theme.logo?`url('${content.theme.logo}')`:""; logoBox.textContent=content.theme.logo?"":"Click to set";
+  heroBox.style.backgroundImage=content.theme.hero?`url('${content.theme.hero}')`:""; heroBox.textContent=content.theme.hero?"":"Click to set";
+  renderMods();
+}
+cDash.addEventListener("input", ()=> content.theme.dashBar=cDash.value);
+cAccent.addEventListener("input", ()=> content.theme.accent=cAccent.value);
+cVerify.addEventListener("input", ()=> content.theme.verifyBar=cVerify.value);
+logoBox.addEventListener("click", ()=> pickFile(async f=>{ content.theme.logo=await toDataUrl(f); hydrate(); }));
+heroBox.addEventListener("click", ()=> pickFile(async f=>{ content.theme.hero=await toDataUrl(f); hydrate(); }));
+
+/* ---- save → download content.json ---- */
+document.getElementById("save").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(content,null,2)], {type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="content.json"; a.click();
 });
 </script>
 </body>
