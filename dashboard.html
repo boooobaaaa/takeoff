@@ -135,11 +135,11 @@
   .dots{ display:flex; gap:7px; justify-content:center; margin-top:18px; }
   /* category sections */
   .track-sec{ margin-bottom:34px; }
-  .track-head{ display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-top:4px; }
+  .track-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; padding-top:4px; }
+  .th-left{ display:flex; align-items:center; gap:12px; }
   .track-head h2{ font-size:20px; font-weight:700; }
   .track-tag{ font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#fff; background:var(--accent); padding:4px 10px; border-radius:999px; }
-  .cat-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
-  .cat-grid .course{ flex:none; }
+  .rail::-webkit-scrollbar{ display:none; }
   .empty-note{ color:var(--muted); font-size:15px; padding:20px 0; }
   .dots span{ width:8px; height:8px; border-radius:50%; background:#cfd4dc; }
   .dots span.on{ background:var(--accent); }
@@ -327,11 +327,24 @@ function renderCourses(){
     if(!items.length) return "";
     const cards = items.map(c => cardHTML(c, gi++)).join("");
     const tag = t.required ? `<span class="track-tag">Required for everyone</span>` : "";
-    return `<section class="track-sec"><div class="track-head"><h2>${t.key}</h2>${tag}</div><div class="cat-grid">${cards}</div></section>`;
+    const nav = items.length > 4
+      ? `<div class="nav"><button class="prev" aria-label="Previous">‹</button><button class="next" aria-label="Next">›</button></div>` : "";
+    return `<section class="track-sec">
+      <div class="track-head"><div class="th-left"><h2>${t.key}</h2>${tag}</div>${nav}</div>
+      <div class="rail">${cards}</div>
+    </section>`;
   }).join("");
   tracksHost.innerHTML = html || `<div class="empty-note">No modules yet.</div>`;
 }
 renderCourses();
+
+/* per-category carousel: arrows page the nearest rail by 4 cards */
+function railStep(rail){ const c = rail.querySelector(".course"); return c ? (c.getBoundingClientRect().width + 16) * 4 : rail.clientWidth; }
+tracksHost.addEventListener("click", e => {
+  const btn = e.target.closest(".nav button"); if(!btn) return;
+  const rail = btn.closest(".track-sec").querySelector(".rail");
+  rail.scrollBy({ left: btn.classList.contains("next") ? railStep(rail) : -railStep(rail), behavior:"smooth" });
+});
 
 function applyTheme(t){
   if(!t) return;
