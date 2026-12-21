@@ -26,9 +26,9 @@
   .top .t .i{ width:18px; height:18px; color:var(--blue2); }
   .top .r{ display:flex; align-items:center; gap:16px; }
   .top .icn{ width:20px; height:20px; color:var(--ink); cursor:pointer; }
-  .btngroup{ display:flex; align-items:center; gap:5px; }
-  .top .exit{ background:var(--exit); color:#fff; border:none; border-radius:8px; padding:9px 16px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
-  .top .dots{ background:var(--exit); color:#fff; border:none; border-radius:8px; padding:9px 12px; font-family:inherit; font-weight:700; letter-spacing:2px; font-size:14px; line-height:1; cursor:pointer; }
+  .btngroup{ display:flex; align-items:center; }
+  .top .exit{ background:var(--exit); color:#fff; border:none; border-radius:9px 0 0 9px; padding:9px 16px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+  .top .dots{ background:var(--exit); color:#fff; border:none; border-radius:0 9px 9px 0; border-left:1px solid rgba(255,255,255,.3); padding:9px 12px; font-family:inherit; font-weight:700; letter-spacing:2px; font-size:14px; line-height:1; cursor:pointer; }
 
   .body{ display:flex; height:calc(100vh - 52px); }
 
@@ -50,6 +50,8 @@
   .les .ic{ width:16px; height:16px; color:#aab4d8; flex:0 0 auto; }
   .les .nm{ flex:1; font-size:14px; line-height:1.3; }
   .les .ck{ width:16px; height:16px; border:2px solid #6b76a3; border-radius:50%; flex:0 0 auto; }
+  .les .ck.done{ background:var(--light); border-color:var(--light); display:flex; align-items:center; justify-content:center; }
+  .les .ck.done svg{ width:11px; height:11px; }
 
   /* main */
   .main{ flex:1; overflow-y:auto; background:var(--panel); }
@@ -116,7 +118,7 @@
     <!-- sidebar -->
     <aside class="side" id="side">
       <div class="head"><h1 id="stitle">Module</h1></div>
-      <div class="prog"><div class="lbl">0% COMPLETE</div><div class="bar"><i id="sbar"></i></div></div>
+      <div class="prog"><div class="lbl" id="pctLabel">0% COMPLETE</div><div class="bar"><i id="sbar"></i></div></div>
       <div id="lessons"></div>
     </aside>
 
@@ -169,21 +171,45 @@ const SECTIONS = [
   { name:moduleName.toUpperCase(), lessons:["Overview","Key Concepts","Procedures","Best Practices"] },
   { name:"CONCLUSION", lessons:["Lesson Assessment","Course Completion"] },
 ];
+/* flat lesson list across all sections */
+const LESSONS = [];
+SECTIONS.forEach(s => s.lessons.forEach(name => LESSONS.push({ section:s.name, name })));
+const TOTAL = LESSONS.length;
+
+/* progress state, saved per module in this browser */
+const PKEY = "takeoff_progress_" + moduleName;
+let done = new Set(), current = 0;
+try{ const sv = JSON.parse(localStorage.getItem(PKEY) || "{}"); done = new Set(sv.done || []); current = Math.min(sv.current || 0, TOTAL-1); }catch(e){}
+function saveProg(){ try{ localStorage.setItem(PKEY, JSON.stringify({ done:[...done], current })); }catch(e){} }
+
 const lessonsEl = document.getElementById("lessons");
-lessonsEl.innerHTML = SECTIONS.map((s,si)=>`
-  <div class="sec">
-    <div class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>${s.name}</div>
-    ${s.lessons.map((l,li)=>`
-      <div class="les ${si===0&&li===0?'on':''}">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-        <span class="nm">${l}</span><span class="ck"></span>
-      </div>`).join("")}
-  </div>`).join("");
-lessonsEl.addEventListener("click", e => {
-  const les = e.target.closest(".les"); if(!les) return;
-  lessonsEl.querySelectorAll(".les").forEach(x=>x.classList.remove("on")); les.classList.add("on");
-  document.getElementById("lessonTitle").textContent = les.querySelector(".nm").textContent;
-});
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0f1b4c" stroke-width="3.2"><path d="M5 13l4 4L19 7"/></svg>';
+function renderLessons(){
+  let gi = -1;
+  lessonsEl.innerHTML = SECTIONS.map(s=>`
+    <div class="sec">
+      <div class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>${s.name}</div>
+      ${s.lessons.map(l=>{ gi++; const i=gi; return `
+        <div class="les ${i===current?'on':''}" data-idx="${i}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span class="nm">${l}</span><span class="ck ${done.has(i)?'done':''}">${done.has(i)?CHECK:''}</span>
+        </div>`; }).join("")}
+    </div>`).join("");
+}
+function renderProgress(){
+  const pct = Math.round((done.size / TOTAL) * 100);
+  document.getElementById("pctLabel").textContent = pct + "% COMPLETE";
+  document.getElementById("sbar").style.width = pct + "%";
+  document.getElementById("bbar").style.width = pct + "%";
+}
+function goTo(i){
+  current = Math.max(0, Math.min(TOTAL-1, i));
+  document.getElementById("lessonTitle").textContent = LESSONS[current].name;
+  renderLessons(); renderProgress(); saveProg();
+}
+renderLessons(); renderProgress();
+document.getElementById("lessonTitle").textContent = LESSONS[current].name;
+lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les"); if(les) goTo(+les.dataset.idx); });
 
 /* ---- course-navigation cards (placeholder) ---- */
 const CARDS = [
@@ -227,7 +253,17 @@ const modal = document.getElementById("modal");
 function showModal(msg){ document.getElementById("modalText").textContent = msg; modal.classList.add("open"); }
 document.getElementById("modalOk").addEventListener("click", ()=> modal.classList.remove("open"));
 modal.addEventListener("click", e => { if(e.target === modal) modal.classList.remove("open"); });
-document.getElementById("continue").addEventListener("click", ()=> showModal("Lesson content comes next — we can build out each lesson's pages from here."));
+document.getElementById("continue").addEventListener("click", ()=>{
+  const finished = LESSONS[current].name;
+  done.add(current);
+  if(current < TOTAL-1){
+    goTo(current + 1);
+    showModal(`"${finished}" marked complete. Next up: ${LESSONS[current].name}.`);
+  } else {
+    renderLessons(); renderProgress(); saveProg();
+    showModal("You've completed every lesson in this module — nice work! Your progress is saved.");
+  }
+});
 </script>
 </body>
 </html>
