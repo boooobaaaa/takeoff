@@ -54,7 +54,7 @@
 
   /* ---------- hero ---------- */
   .hero{
-    position:relative; padding:34px 0 120px; overflow:hidden;
+    position:relative; padding:34px 0 175px; overflow:hidden;
     background:
       radial-gradient(130% 80% at 20% 0%, #ffffff 0%, rgba(255,255,255,0) 42%),
       radial-gradient(120% 70% at 85% 10%, #eaf3fb 0%, rgba(234,243,251,0) 46%),
@@ -74,7 +74,7 @@
 
   .tiles{ display:flex; gap:4px; width:270px; margin:6px 0 0; }
   .tile{ flex:1; background:var(--tile); color:#fff; border-radius:0; overflow:hidden; cursor:pointer; }
-  .tile .label{ padding:18px 16px 26px; font-size:20px; font-weight:600; line-height:1.15; min-height:92px; }
+  .tile .label{ padding:18px 16px 26px; font-size:20px; font-weight:600; line-height:1.15; min-height:132px; }
   .tile .strip{ height:40px; background:linear-gradient(to bottom,#a5ebff 0 20%,#2873f5 20% 60%,#1414d2 60% 100%); display:flex; align-items:center; justify-content:center; }
   .tile .strip svg{ width:18px; height:18px; color:#fff; }
 
@@ -308,7 +308,7 @@ function renderCourses(){
     return `<div class="course"><div class="thumb" style="${bg}"></div><div class="body">
       <div class="cat">${c.cat||''}</div><div class="title">${c.title||''}</div>
       <div class="status">${c.status||''}</div>
-      <div class="foot"><span class="more">•••</span><a class="launch" href="#">${c.cat==="Curriculum"?"Open":"Launch"}</a></div></div></div>`;
+      <div class="foot"><span class="more">•••</span><a class="launch" href="course.html?m=${encodeURIComponent(c.title||'')}">${c.cat==="Curriculum"?"Open":"Launch"}</a></div></div></div>`;
   }).join("");
   const pages = Math.max(1, Math.ceil(courses.length / 4));
   dotsWrap.innerHTML = Array.from({length:pages}, (_,i) => `<span class="${i===0?'on':''}"></span>`).join("");

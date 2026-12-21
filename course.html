@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Takeoff — Module</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<style>
+  @font-face{ font-family:"Neue Plak"; font-weight:400; src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Neue Plak"; font-weight:600; src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Neue Plak"; font-weight:700; src:url("assets/fonts/NeuePlak-Bold.woff2") format("woff2"); font-display:swap; }
+  :root{
+    --navy:#0f1b4c; --blue:#1414d3; --blue2:#2873f5; --light:#a5ebff;
+    --exit:#5b2d9c; --ink:#1f2530; --muted:#6a7280; --line:#e4e7ee; --panel:#f3f4f6;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{ font-family:"Neue Plak",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
+
+  /* top bar */
+  .top{ height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; border-bottom:1px solid var(--line); }
+  .top .t{ display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; }
+  .top .t .i{ width:18px; height:18px; color:var(--blue2); }
+  .top .r{ display:flex; align-items:center; gap:14px; }
+  .top .icn{ width:20px; height:20px; color:var(--ink); cursor:pointer; }
+  .top .exit{ background:var(--exit); color:#fff; border:none; border-radius:8px; padding:9px 16px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+  .top .dots{ color:var(--muted); font-weight:700; letter-spacing:2px; cursor:pointer; }
+
+  .body{ display:flex; height:calc(100vh - 52px); }
+
+  /* sidebar */
+  .side{ width:300px; flex:0 0 300px; background:var(--navy); color:#fff; overflow-y:auto; transition:margin-left .2s; }
+  .side.collapsed{ margin-left:-300px; }
+  .side .head{ padding:22px 22px 16px; }
+  .side .head h1{ font-size:20px; font-weight:700; line-height:1.25; }
+  .side .prog{ padding:14px 22px 18px; border-bottom:1px solid rgba(255,255,255,.12); }
+  .side .prog .lbl{ font-size:11px; font-weight:700; letter-spacing:1px; margin-bottom:8px; }
+  .side .prog .bar{ height:4px; background:rgba(255,255,255,.2); border-radius:2px; overflow:hidden; }
+  .side .prog .bar i{ display:block; height:100%; width:0%; background:var(--light); }
+  .sec{ padding:16px 0 4px; }
+  .sec .st{ display:flex; align-items:center; gap:8px; padding:4px 22px 8px; font-size:12px; font-weight:700; letter-spacing:.8px; color:#c7cee8; }
+  .sec .st svg{ width:12px; height:12px; }
+  .les{ display:flex; align-items:center; gap:12px; padding:11px 22px; cursor:pointer; border-left:4px solid transparent; }
+  .les:hover{ background:rgba(255,255,255,.06); }
+  .les.on{ background:rgba(255,255,255,.1); border-left-color:var(--light); }
+  .les .ic{ width:16px; height:16px; color:#aab4d8; flex:0 0 auto; }
+  .les .nm{ flex:1; font-size:14px; line-height:1.3; }
+  .les .ck{ width:16px; height:16px; border:2px solid #6b76a3; border-radius:50%; flex:0 0 auto; }
+
+  /* main */
+  .main{ flex:1; overflow-y:auto; background:var(--panel); }
+  .banner{ height:150px; background:linear-gradient(90deg,var(--navy) 0 62%,var(--blue2) 62% 82%,var(--light) 82% 100%); color:#fff; display:flex; flex-direction:column; justify-content:center; padding:0 48px; position:relative; }
+  .banner .menu{ position:absolute; left:24px; top:22px; width:30px; height:30px; background:rgba(255,255,255,.9); border-radius:6px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .banner .menu svg{ width:16px; height:16px; color:var(--navy); }
+  .banner h2{ font-size:30px; font-weight:700; text-align:center; }
+  .banner .ul{ width:92px; height:3px; background:#fff; margin:12px auto 0; }
+  .bprog{ height:4px; background:#dfe3ea; }
+  .bprog i{ display:block; height:100%; width:4%; background:var(--blue2); }
+
+  .stage{ display:flex; align-items:center; justify-content:center; gap:26px; padding:46px 24px 10px; }
+  .nav-arrow{ width:56px; height:56px; border-radius:50%; border:none; cursor:pointer; color:#fff; font-size:20px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; }
+  .nav-arrow.prev{ background:#b9c0cc; }
+  .nav-arrow.next{ background:#111; }
+  .card{ background:#fff; border-radius:4px; box-shadow:0 1px 6px rgba(0,0,0,.1); max-width:860px; width:100%; padding:44px 48px; text-align:center; }
+  .card h3{ font-size:24px; font-weight:700; margin-bottom:18px; }
+  .card p{ font-size:16px; color:#3a414d; line-height:1.6; max-width:640px; margin:0 auto 24px; }
+  .card .start{ background:var(--blue); color:#fff; border:none; border-radius:999px; padding:14px 30px; font-family:inherit; font-weight:700; font-size:14px; letter-spacing:.5px; cursor:pointer; }
+  .pager{ display:flex; align-items:center; justify-content:center; gap:20px; margin:18px 0 6px; }
+  .pager .pg{ width:34px; height:34px; border-radius:50%; border:2px solid #111; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .pager .pg svg{ width:15px; height:15px; }
+  .pager .n{ font-size:16px; color:#444; cursor:pointer; }
+  .pager .n.on{ font-weight:700; color:#111; }
+  .pager .chk{ width:18px; height:18px; color:#111; }
+
+  .learn{ max-width:900px; margin:30px auto 0; padding:0 24px 70px; }
+  .learn h3{ font-size:28px; font-weight:700; margin-bottom:10px; }
+  .learn .sub{ font-size:16px; color:#3a414d; margin-bottom:24px; }
+  .obj{ display:flex; align-items:flex-start; gap:18px; padding:14px 0; }
+  .obj .box{ width:26px; height:26px; border:2px solid #9aa2b1; border-radius:5px; flex:0 0 auto; margin-top:1px; }
+  .obj .tx{ font-size:16px; line-height:1.4; }
+  .continue{ width:100%; margin-top:26px; background:var(--blue); color:#fff; border:none; border-radius:4px; padding:20px; font-family:inherit; font-weight:700; font-size:16px; letter-spacing:.5px; cursor:pointer; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="t"><span id="ctitle">Module</span>
+      <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+    </div>
+    <div class="r">
+      <svg class="icn" id="collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v16M4 9l5-5M4 15l5 5"/></svg>
+      <button class="exit" id="exit">Exit Course</button>
+      <span class="dots">•••</span>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- sidebar -->
+    <aside class="side" id="side">
+      <div class="head"><h1 id="stitle">Module</h1></div>
+      <div class="prog"><div class="lbl">0% COMPLETE</div><div class="bar"><i id="sbar"></i></div></div>
+      <div id="lessons"></div>
+    </aside>
+
+    <!-- main -->
+    <main class="main">
+      <div class="banner">
+        <div class="menu" id="menu2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div>
+        <h2 id="lessonTitle">Course Navigation</h2>
+        <div class="ul"></div>
+      </div>
+      <div class="bprog"><i id="bbar"></i></div>
+
+      <div class="stage">
+        <button class="nav-arrow prev" id="prev">‹</button>
+        <div class="card">
+          <h3 id="cardTitle">Course Navigation Instructions</h3>
+          <p id="cardText"></p>
+          <button class="start" id="start">START ›</button>
+        </div>
+        <button class="nav-arrow next" id="next">›</button>
+      </div>
+
+      <div class="pager" id="pager"></div>
+
+      <div class="learn">
+        <h3>What You'll Learn</h3>
+        <div class="sub">By the end of this module, you'll be able to:</div>
+        <div id="objectives"></div>
+        <button class="continue" id="continue">CONTINUE</button>
+      </div>
+    </main>
+  </div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const moduleName = params.get("m") || "Training Module";
+document.getElementById("ctitle").textContent = moduleName;
+document.getElementById("stitle").textContent = moduleName;
+
+/* ---- placeholder lesson outline (editable later from the admin) ---- */
+const SECTIONS = [
+  { name:"INTRODUCTION", lessons:["Course Navigation","Getting Started"] },
+  { name:moduleName.toUpperCase(), lessons:["Overview","Key Concepts","Procedures","Best Practices"] },
+  { name:"CONCLUSION", lessons:["Lesson Assessment","Course Completion"] },
+];
+const lessonsEl = document.getElementById("lessons");
+lessonsEl.innerHTML = SECTIONS.map((s,si)=>`
+  <div class="sec">
+    <div class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>${s.name}</div>
+    ${s.lessons.map((l,li)=>`
+      <div class="les ${si===0&&li===0?'on':''}">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="nm">${l}</span><span class="ck"></span>
+      </div>`).join("")}
+  </div>`).join("");
+lessonsEl.addEventListener("click", e => {
+  const les = e.target.closest(".les"); if(!les) return;
+  lessonsEl.querySelectorAll(".les").forEach(x=>x.classList.remove("on")); les.classList.add("on");
+  document.getElementById("lessonTitle").textContent = les.querySelector(".nm").textContent;
+});
+
+/* ---- course-navigation cards (placeholder) ---- */
+const CARDS = [
+  { t:"Course Navigation Instructions", x:"If you're already familiar with the course navigation, select the Continue button below. Otherwise, use the arrows to review each card for instructions on how to navigate this course." },
+  { t:"Lesson Menu", x:"Use the menu on the left to jump between lessons. Your progress is saved as you go." },
+  { t:"The Content Area", x:"The main area shows each lesson's content. Read through it, then move on when you're ready." },
+  { t:"Moving Forward", x:"Use the arrows or the Continue button to advance through the module." },
+  { t:"Tracking Progress", x:"The bar at the top shows how far you are. Completed lessons are marked in the menu." },
+  { t:"Finishing Up", x:"Complete the assessment at the end to finish the module and record your completion." },
+];
+let ci = 0;
+const pager = document.getElementById("pager");
+function renderCard(){
+  document.getElementById("cardTitle").textContent = CARDS[ci].t;
+  document.getElementById("cardText").textContent = CARDS[ci].x;
+  pager.innerHTML = `<span class="pg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></span>` +
+    CARDS.map((_,i)=>`<span class="n ${i===ci?'on':''}" data-i="${i}">${i+1}</span>`).join("") +
+    `<svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>`;
+}
+renderCard();
+pager.addEventListener("click", e => { const n=e.target.closest(".n"); if(n){ ci=+n.dataset.i; renderCard(); } });
+document.getElementById("next").addEventListener("click", ()=>{ ci=(ci+1)%CARDS.length; renderCard(); });
+document.getElementById("prev").addEventListener("click", ()=>{ ci=(ci-1+CARDS.length)%CARDS.length; renderCard(); });
+document.getElementById("start").addEventListener("click", ()=>{ ci=(ci+1)%CARDS.length; renderCard(); });
+
+/* ---- objectives (placeholder) ---- */
+const OBJ = [
+  "Understand the purpose and goals of this module",
+  "Identify the key steps and when they apply",
+  "Correctly perform the core procedures",
+  "Complete the assessment to finish the module",
+];
+document.getElementById("objectives").innerHTML = OBJ.map(o=>`<div class="obj"><span class="box"></span><span class="tx">${o}</span></div>`).join("");
+
+/* ---- controls ---- */
+document.getElementById("exit").addEventListener("click", ()=> location.href="dashboard.html");
+const side = document.getElementById("side");
+document.getElementById("collapse").addEventListener("click", ()=> side.classList.toggle("collapsed"));
+document.getElementById("menu2").addEventListener("click", ()=> side.classList.toggle("collapsed"));
+document.getElementById("continue").addEventListener("click", ()=> alert("Lesson content comes next — we can build out each lesson's pages from here."));
+</script>
+</body>
+</html>
