@@ -57,7 +57,9 @@
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:62px 1.6fr 150px 178px auto; gap:10px; align-items:center; margin-bottom:12px; }
+  .mod{ display:grid; grid-template-columns:56px 1.25fr 126px 150px auto auto; gap:9px; align-items:center; margin-bottom:12px; }
+  .mod .lessons{ background:#eef0f4; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .mod .lessons:hover{ background:#e2e5ec; }
   .mod input{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
   .mod input:focus{ border-color:var(--accent); }
   .thumb{ width:70px; height:42px; border-radius:6px; background:#eceef3 center/cover; cursor:pointer; border:1px dashed #c7ccd6; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:11px; overflow:hidden; }
@@ -102,6 +104,33 @@
   .cropctrls .zl{ font-size:13px; font-weight:600; color:var(--muted); }
   .cropctrls input[type=range]{ width:150px; accent-color:var(--accent); }
   .cropctrls .primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* lesson editor modal */
+  .lmodal{ display:none; position:fixed; inset:0; background:#f4f5f8; z-index:300; }
+  .lmodal.open{ display:flex; flex-direction:column; }
+  .lmodal-head{ background:#0f1b4c; color:#fff; display:flex; align-items:center; justify-content:space-between; padding:16px 24px; flex:0 0 auto; }
+  .lmodal-head h2{ font-size:18px; font-weight:600; }
+  .lmodal-head #lmClose{ background:#fff; color:#111; border:none; border-radius:8px; padding:9px 20px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .lmodal-body{ flex:1 1 auto; overflow:auto; padding:24px; }
+  .lmwrap{ max-width:820px; margin:0 auto; }
+  .lmodal-foot{ background:#fff; border-top:1px solid var(--line); padding:14px 24px; text-align:center; flex:0 0 auto; }
+  .lcard{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:16px; }
+  .lcard-hd{ display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .lcard-hd .ltitle{ flex:1; font-weight:600; height:40px; border:1px solid var(--line); border-radius:8px; padding:0 12px; font-family:inherit; font-size:15px; }
+  .lcard-hd .mv{ background:#eef0f4; border:none; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:15px; color:#333; }
+  .lcard-hd .rm{ background:#fde8e8; color:#c0392b; border:none; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:18px; line-height:1; }
+  .blk{ border:1px solid var(--line); border-radius:9px; padding:10px 12px; margin-bottom:10px; background:#fafbfc; }
+  .blk-hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+  .blk-hd .ty{ font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); }
+  .blk-hd .tools button{ background:none; border:none; cursor:pointer; color:var(--muted); font-size:13px; padding:2px 6px; font-family:inherit; }
+  .blk-hd .tools button:hover{ color:#111; }
+  .blk textarea, .blk input[type=text]{ width:100%; font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; box-sizing:border-box; }
+  .blk textarea{ min-height:62px; resize:vertical; }
+  .blk .limgprev{ max-width:220px; border-radius:7px; display:block; margin-bottom:8px; cursor:pointer; }
+  .blk .btn2{ background:#eef0f4; border:none; border-radius:7px; padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .addblk{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .addblk button{ background:#eef0f4; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .addblk button:hover{ background:#e2e5ec; }
 </style>
 </head>
 <body>
@@ -133,7 +162,7 @@
         <button class="on" data-t="modules">Modules</button>
         <button data-t="design">Design</button>
         <button data-t="progress">Staff Progress</button>
-        <button data-t="publish">Publishing</button>
+        <button data-t="publish">Publishing &amp; Settings</button>
       </div>
 
       <div class="panel on" id="p-modules">
@@ -174,7 +203,7 @@
 
       <div class="panel" id="p-progress">
         <div class="block">
-          <h3>Staff progress</h3>
+          <h3>Staff Progress</h3>
           <div class="hint" style="margin-bottom:14px">Live module completion for every staff member, pulled from Firebase. Each person gets their <strong>own due date</strong> per module — set them below and click <strong>Save due dates</strong> for that person. Set your <strong>Admin key</strong> in the Publishing tab first. (Staff appear here once they've logged in at least once.)</div>
           <div class="acts"><button class="btn" id="refreshProg">Refresh</button></div>
           <div id="progMsg" class="hint" style="margin-top:12px"></div>
@@ -197,12 +226,12 @@
           </div>
         </div>
         <div class="block">
-          <h3>Staff progress access</h3>
+          <h3>Staff Progress Access</h3>
           <div class="field"><label>Admin Key</label><input type="password" id="adminKey" placeholder="matches ADMIN_KEY in Supabase"></div>
           <div class="hint">Set an <strong>ADMIN_KEY</strong> secret in Supabase, then paste the same value here to unlock the <strong>Staff Progress</strong> tab. Saved only in this browser.</div>
         </div>
         <div class="block">
-          <h3>Change admin password</h3>
+          <h3>Change Admin Password</h3>
           <div class="field"><label>New Password</label><input type="password" id="np1"></div>
           <div class="field"><label>Confirm New Password</label><input type="password" id="np2"></div>
           <button class="btn" id="changePw">Change password</button>
@@ -228,6 +257,15 @@
         <button class="primary" data-a="use">Use photo</button>
       </div>
     </div>
+  </div>
+
+  <div class="lmodal" id="lmodal">
+    <div class="lmodal-head">
+      <h2 id="lmTitle">Lessons</h2>
+      <button id="lmClose">Done</button>
+    </div>
+    <div class="lmodal-body"><div class="lmwrap" id="lmBody"></div></div>
+    <div class="lmodal-foot"><button class="btn" id="lmAddLesson">+ Add lesson</button></div>
   </div>
 
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.js"></script>
@@ -412,6 +450,7 @@ function renderMods(){
       <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
       ${ddHTML(i, "cat", CATS, m.cat)}
       ${ddHTML(i, "track", TRACKS, TRACKS.includes(m.track) ? m.track : TRACKS[0])}
+      <button class="lessons" data-i="${i}">Lessons${(m.lessons&&m.lessons.length)?` (${m.lessons.length})`:''}</button>
       <button class="del" data-i="${i}">×</button>
     </div>`).join("");
 }
@@ -420,6 +459,7 @@ mods.addEventListener("input", onModField);
 mods.addEventListener("change", onModField);
 mods.addEventListener("click", e => {
   const t=e.target;
+  if(t.classList.contains("lessons")){ openLessons(+t.dataset.i); return; }
   if(t.classList.contains("del")){ content.modules.splice(t.dataset.i,1); renderMods(); return; }
   if(t.classList.contains("thumb")){ const i=t.dataset.i; const cur=content.modules[i].thumb; const done=url=>{ content.modules[i].thumb=url; renderMods(); };
     cur ? openCropper(cur,{aspect:1.9,maxW:700},done) : pickImage({aspect:1.9,maxW:700},done); return; }
@@ -427,7 +467,80 @@ mods.addEventListener("click", e => {
   if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i][dd.dataset.field]=t.dataset.v; renderMods(); return; }
 });
 document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); });
-document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",thumb:""}); renderMods(); });
+document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",thumb:"",lessons:[]}); renderMods(); });
+
+/* ---------- lesson content editor ---------- */
+let lmIndex = -1;
+const BLK_LABEL = { h:"Heading", p:"Paragraph", list:"Bullet list", note:"Note", img:"Image" };
+function newBlock(ty){
+  if(ty==="list") return { type:"list", items:[] };
+  if(ty==="img")  return { type:"img", src:"" };
+  return { type:ty, text:"" };
+}
+function openLessons(i){
+  lmIndex = i;
+  const mod = content.modules[i];
+  if(!Array.isArray(mod.lessons)) mod.lessons = [];
+  document.getElementById("lmTitle").textContent = "Lessons — " + (mod.title || "Module");
+  renderLm();
+  document.getElementById("lmodal").classList.add("open");
+}
+function closeLessons(){ document.getElementById("lmodal").classList.remove("open"); lmIndex = -1; renderMods(); }
+document.getElementById("lmClose").addEventListener("click", closeLessons);
+document.getElementById("lmAddLesson").addEventListener("click", ()=>{ content.modules[lmIndex].lessons.push({ title:"New lesson", blocks:[] }); renderLm(); });
+
+function blockEditor(b, li, bi){
+  const label = BLK_LABEL[b.type] || b.type;
+  let inner = "";
+  if(b.type==="h") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="text" value="${(b.text||'').replace(/"/g,'&quot;')}" placeholder="Heading text">`;
+  else if(b.type==="p" || b.type==="note") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="text" placeholder="${b.type==='note'?'Highlighted note…':'Paragraph text…'}">${(b.text||'').replace(/</g,'&lt;')}</textarea>`;
+  else if(b.type==="list") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="items" placeholder="One bullet per line">${(b.items||[]).join("\n").replace(/</g,'&lt;')}</textarea>`;
+  else if(b.type==="img") inner = `${b.src?`<img class="limgprev" data-act="setimg" data-l="${li}" data-b="${bi}" src="${b.src}">`:''}<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">${b.src?'Replace image':'Upload image'}</button>`;
+  return `<div class="blk">
+    <div class="blk-hd"><span class="ty">${label}</span>
+      <span class="tools"><button data-act="bup" data-l="${li}" data-b="${bi}">↑</button><button data-act="bdown" data-l="${li}" data-b="${bi}">↓</button><button data-act="bdel" data-l="${li}" data-b="${bi}">Delete</button></span>
+    </div>${inner}</div>`;
+}
+function renderLm(){
+  const L = content.modules[lmIndex].lessons;
+  const body = document.getElementById("lmBody");
+  if(!L.length){ body.innerHTML = `<div class="hint">No lessons yet — click “+ Add lesson” below to create the first one.</div>`; return; }
+  body.innerHTML = L.map((les, li) => `
+    <div class="lcard">
+      <div class="lcard-hd">
+        <input type="text" class="ltitle" data-l="${li}" value="${(les.title||'').replace(/"/g,'&quot;')}" placeholder="Lesson title">
+        <button class="mv" data-act="lup" data-l="${li}" title="Move up">↑</button>
+        <button class="mv" data-act="ldown" data-l="${li}" title="Move down">↓</button>
+        <button class="rm" data-act="ldel" data-l="${li}" title="Delete lesson">×</button>
+      </div>
+      ${(les.blocks||[]).map((b, bi) => blockEditor(b, li, bi)).join("")}
+      <div class="addblk">${Object.keys(BLK_LABEL).map(t=>`<button data-act="addblk" data-l="${li}" data-ty="${t}">+ ${BLK_LABEL[t]}</button>`).join("")}</div>
+    </div>`).join("");
+}
+const lmBody = document.getElementById("lmBody");
+lmBody.addEventListener("input", e => {
+  const t = e.target; if(lmIndex<0) return;
+  const L = content.modules[lmIndex].lessons;
+  if(t.classList.contains("ltitle")){ L[+t.dataset.l].title = t.value; return; }
+  if(t.classList.contains("bf")){
+    const blk = L[+t.dataset.l].blocks[+t.dataset.b];
+    if(t.dataset.k==="items") blk.items = t.value.split("\n");
+    else blk[t.dataset.k] = t.value;
+  }
+});
+lmBody.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]"); if(!btn || lmIndex<0) return;
+  const act = btn.dataset.act, li = +btn.dataset.l, bi = +btn.dataset.b;
+  const L = content.modules[lmIndex].lessons;
+  if(act==="addblk"){ L[li].blocks.push(newBlock(btn.dataset.ty)); renderLm(); }
+  else if(act==="ldel"){ if(confirm("Delete this lesson and its content?")){ L.splice(li,1); renderLm(); } }
+  else if(act==="lup" && li>0){ [L[li-1],L[li]]=[L[li],L[li-1]]; renderLm(); }
+  else if(act==="ldown" && li<L.length-1){ [L[li+1],L[li]]=[L[li],L[li+1]]; renderLm(); }
+  else if(act==="bup"){ const bl=L[li].blocks; if(bi>0){ [bl[bi-1],bl[bi]]=[bl[bi],bl[bi-1]]; renderLm(); } }
+  else if(act==="bdown"){ const bl=L[li].blocks; if(bi<bl.length-1){ [bl[bi+1],bl[bi]]=[bl[bi],bl[bi+1]]; renderLm(); } }
+  else if(act==="bdel"){ L[li].blocks.splice(bi,1); renderLm(); }
+  else if(act==="setimg"){ pickImage({aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); }); }
+});
 
 /* ---------- design + photos ---------- */
 function setBox(id,val){ const b=document.getElementById(id); if(!b)return; b.style.backgroundImage=val?`url('${val}')`:""; b.textContent=val?"":"Click to upload"; }
