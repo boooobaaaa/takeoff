@@ -130,10 +130,16 @@
             <div class="field"><label>Verify bar</label><input type="color" id="cVerify"></div>
           </div>
         </div>
+        <div class="block">
+          <h3>Login Page Text</h3>
+          <div class="field"><label>Alliance Name</label><input type="text" id="tAlliance"></div>
+          <div class="field"><label>Copyright</label><input type="text" id="tCopyright" style="width:440px;max-width:100%"></div>
+        </div>
       </div>
 
       <div class="panel" id="p-photos">
         <div class="block"><h3>Login Logo</h3><div class="imgbox" id="logoLoginBox">Click to upload</div></div>
+        <div class="block"><h3>Alliance Logo</h3><div class="imgbox" id="logoAllianceBox">Click to upload</div><div class="hint">Next to the alliance name on the login footer.</div></div>
         <div class="block"><h3>Verification Logo</h3><div class="imgbox" id="logoVerifyBox">Click to upload</div></div>
         <div class="block"><h3>Dashboard Logo</h3><div class="imgbox" id="logoDashBox">Click to upload</div><div class="hint">Shown in the dashboard top bar.</div></div>
         <div class="block"><h3>Footer Logo</h3><div class="imgbox" id="logoFooterBox">Click to upload</div><div class="hint">Shown in the dashboard footer.</div></div>
@@ -196,7 +202,7 @@ async function sha256(s){
 fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ if(s&&s.pwHash) pwHash=s.pwHash; }).catch(()=>{});
 
 const DEFAULTS = {
-  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"" },
+  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"Virtual Alliance", allianceLogo:"", copyright:"© 2026 Your Group Name. For virtual training use only." },
   modules:[
     { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
     { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", thumb:"" },
@@ -291,14 +297,19 @@ function hydrate(){
   setBox("logoVerifyBox", content.theme.logoVerify);
   setBox("logoDashBox", content.theme.logoDash);
   setBox("logoFooterBox", content.theme.logoFooter);
+  setBox("logoAllianceBox", content.theme.allianceLogo);
   setBox("heroBox", content.theme.hero);
+  tAlliance.value = content.theme.allianceName || "Virtual Alliance";
+  tCopyright.value = content.theme.copyright || "";
   renderMods();
 }
 cDash.addEventListener("input", ()=> content.theme.dashBar=cDash.value);
 cAccent.addEventListener("input", ()=> content.theme.accent=cAccent.value);
 cVerify.addEventListener("input", ()=> content.theme.verifyBar=cVerify.value);
+tAlliance.addEventListener("input", ()=> content.theme.allianceName=tAlliance.value);
+tCopyright.addEventListener("input", ()=> content.theme.copyright=tCopyright.value);
 function wireLogo(id,key){ document.getElementById(id).addEventListener("click", ()=> pickImage({aspect:NaN,maxW:500,png:true}, url=>{ content.theme[key]=url; hydrate(); })); }
-wireLogo("logoLoginBox","logoLogin"); wireLogo("logoVerifyBox","logoVerify"); wireLogo("logoDashBox","logoDash"); wireLogo("logoFooterBox","logoFooter");
+wireLogo("logoLoginBox","logoLogin"); wireLogo("logoVerifyBox","logoVerify"); wireLogo("logoDashBox","logoDash"); wireLogo("logoFooterBox","logoFooter"); wireLogo("logoAllianceBox","allianceLogo");
 heroBox.addEventListener("click", ()=> pickImage({aspect:NaN,maxW:1600}, url=>{ content.theme.hero=url; hydrate(); }));
 
 /* ---------- preview / download / publish ---------- */

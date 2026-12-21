@@ -46,7 +46,7 @@
     --accent-bar:   #2f2bd1;   /* thin bar along the very bottom */
 
     --panel-width:  33.5%;     /* width of the dark login column on desktop */
-    --logo-size:    82px;
+    --logo-size:    124px;
   }
 
   *{ box-sizing:border-box; margin:0; padding:0; }
@@ -124,7 +124,7 @@
   .foot{ margin-top:auto; padding-top:60px; }
   .alliance{ display:flex; align-items:center; gap:14px; margin-bottom:34px; opacity:.95; }
   .alliance .star svg{ width:34px; height:34px; display:block; }
-  .alliance .label{ font-size:26px; font-weight:300; letter-spacing:1px; }
+  .alliance .label{ font-size:26px; font-weight:300; letter-spacing:1px; text-transform:uppercase; }
   .copyright{ font-size:15px; font-weight:400; color:#d8d8d8; }
 
   /* ---------- RIGHT HERO ---------- */
@@ -149,6 +149,8 @@
   .hero .plane svg{ width:100%; height:auto; display:block; }
   .hero-accent{ position:absolute; left:0; right:0; bottom:0; height:10px;
     background:linear-gradient(90deg,var(--accent-bar) 0 62%,#1d8fe0 62% 80%,#bfe4ff 80% 100%); }
+  .bottom-strip{ position:absolute; left:0; right:0; bottom:0; height:9px; z-index:6;
+    background:linear-gradient(90deg, #2522c9 0 33.5%, #2f6df0 33.5% 54%, #1d8fe0 54% 67%, #bfe4ff 67% 100%); }
 
   /* top accent strip (peach in the timeout reference, blue otherwise) */
   body.expired .stage::before{
@@ -181,10 +183,6 @@
               <path d="M27 33 Q50 48 73 33 M27 67 Q50 52 73 67"/>
             </g>
           </svg>
-        </div>
-        <div class="brand-word">
-          <div class="name">TAKEOFF</div>
-          <div class="sub">STAFF TRAINING</div>
         </div>
       </div>
 
@@ -256,8 +254,8 @@
           </g>
         </svg>
       </div>
-      <div class="hero-accent"></div>
     </aside>
+    <div class="bottom-strip"></div>
   </div>
 
 <script>
@@ -324,6 +322,9 @@ if (CONFIG.heroImage){
       if (hero){ hero.style.background = `url('${d.theme.hero}') center/cover no-repeat`;
         hero.querySelectorAll(".land,.plane,.sea").forEach(el => el.style.display = "none"); }
     }
+    if (d.theme.allianceName){ const l=document.querySelector(".alliance .label"); if(l) l.textContent=d.theme.allianceName; }
+    if (d.theme.allianceLogo){ const s=document.querySelector(".alliance .star"); if(s) s.innerHTML=`<img src="${d.theme.allianceLogo}" alt="" style="height:34px;width:auto;display:block;">`; }
+    if (d.theme.copyright){ const c=document.querySelector(".copyright"); if(c) c.textContent=d.theme.copyright; }
   }
   const prev = new URLSearchParams(location.search).get("preview");
   if (prev && localStorage.getItem("takeoff_preview")){ try{ apply(JSON.parse(localStorage.getItem("takeoff_preview"))); return; }catch(e){} }
