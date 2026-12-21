@@ -246,9 +246,9 @@ function openCropper(source, opts, done){
   const url = (typeof source === "string") ? source : URL.createObjectURL(source);
   cropImg.src=url; cropm.classList.add("open");
   if(cropper) cropper.destroy();
-  cropper=new Cropper(cropImg,{ viewMode:1, autoCropArea:1, background:false, aspectRatio:opts.aspect,
+  cropper=new Cropper(cropImg,{ viewMode:0, autoCropArea:1, background:false, aspectRatio:opts.aspect,
     ready(){ const d=cropper.getImageData(); const base=d.width/d.naturalWidth; const zs=document.getElementById("zoomSlider");
-      zs.min=(base*0.4).toFixed(4); zs.max=(base*5).toFixed(4); zs.step=(base*0.01).toFixed(5); zs.value=base.toFixed(4); },
+      zs.min=(base*0.08).toFixed(4); zs.max=(base*5).toFixed(4); zs.step=(base*0.01).toFixed(5); zs.value=base.toFixed(4); },
     zoom(e){ document.getElementById("zoomSlider").value=e.detail.ratio; }
   });
   document.querySelectorAll(".cropctrls .ar").forEach(b=>b.classList.toggle("on", b.dataset.ar===String(opts.aspect)||(isNaN(opts.aspect)&&b.dataset.ar==="NaN")));
