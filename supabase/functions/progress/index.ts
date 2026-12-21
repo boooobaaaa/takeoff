@@ -189,6 +189,26 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // ----- admin: grade a quiz submission's open responses -----
+  if (body.action === "grade") {
+    if (!ADMIN_KEY || body.adminKey !== ADMIN_KEY) return json({ ok: false, error: "unauthorized" }, 401);
+    const guid = String(body.uid || "");
+    const gmod = String(body.module || "").slice(0, 200);
+    const quizId = String(body.quizId || "").slice(0, 64);
+    if (!guid || !gmod || !quizId) return json({ ok: false, error: "uid, module, quizId required" }, 400);
+    const data = await readDoc(guid, at);
+    const mods = (data.modules || {}) as Record<string, any>;
+    const m = mods[gmod];
+    if (!m || !m.submissions || !m.submissions[quizId]) return json({ ok: false, error: "submission not found" }, 404);
+    const sub = m.submissions[quizId];
+    sub.manual = (body.manual && typeof body.manual === "object") ? body.manual : {};
+    sub.gradedScore = Number(body.gradedScore) || 0;
+    sub.graded = true;
+    sub.needsGrading = false;
+    await writeDoc(guid, at, data);
+    return json({ ok: true });
+  }
+
   // ----- staff: own progress (needs a valid session) -----
   const sess = await verifySession(body.session || "");
   if (!sess) return json({ ok: false, error: "unauthorized" }, 401);
@@ -207,7 +227,7 @@ Deno.serve(async (req) => {
     const data = await readDoc(uid, at);
     const mods = (data.modules || {}) as Record<string, any>;
     const p = mods[mod] || null;
-    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0, seconds: p.seconds || 0 } : null });
+    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0, seconds: p.seconds || 0, submissions: p.submissions || {} } : null });
   }
 
   if (body.action === "save") {
@@ -217,6 +237,7 @@ Deno.serve(async (req) => {
     const prev = mods[mod] || {};
     const started = prev.started || Date.now();
     mods[mod] = {
+      ...prev,                               // keep due, submissions, etc.
       done: Array.isArray(body.done) ? body.done.slice(0, 500) : [],
       current: Number(body.current) || 0,
       total: Number(body.total) || 0,
@@ -224,6 +245,35 @@ Deno.serve(async (req) => {
       started,
       updated: Date.now(),
     };
+    data.modules = mods;
+    await writeDoc(uid, at, data);
+    return json({ ok: true });
+  }
+
+  // staff: submit a quiz (client sends the auto-graded score; open answers await review)
+  if (body.action === "submit") {
+    const data = await readDoc(uid, at);
+    if (body.name) data.name = String(body.name).slice(0, 80);
+    const mods = (data.modules || {}) as Record<string, any>;
+    const quizId = String(body.quizId || "").slice(0, 64);
+    if (!quizId) return json({ ok: false, error: "quizId required" }, 400);
+    const prev = mods[mod] || { done: [], current: 0, total: 0 };
+    const subs = prev.submissions || {};
+    const needs = !!body.needsGrading;
+    const autoScore = Number(body.autoScore) || 0;
+    subs[quizId] = {
+      answers: (body.answers && typeof body.answers === "object") ? body.answers : {},
+      autoScore,
+      autoMax: Number(body.autoMax) || 0,
+      manualMax: Number(body.manualMax) || 0,
+      manual: {},
+      needsGrading: needs,
+      gradedScore: needs ? null : autoScore,
+      graded: !needs,
+      submittedAt: Date.now(),
+    };
+    prev.submissions = subs;
+    mods[mod] = prev;
     data.modules = mods;
     await writeDoc(uid, at, data);
     return json({ ok: true });

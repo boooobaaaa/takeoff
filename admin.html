@@ -54,6 +54,13 @@
   .staffhd .sub{ color:var(--muted); font-size:13px; font-weight:400; }
   .dueInput{ height:36px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:13px; outline:none; }
   .dueInput:focus{ border-color:var(--accent); }
+  .gq{ border-top:1px solid var(--line); padding:12px 0; }
+  .gqp{ font-size:14px; font-weight:600; margin-bottom:6px; }
+  .gqp .gpts{ color:var(--muted); font-weight:400; font-size:12px; }
+  .gans{ background:#f7f8fb; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:14px; white-space:pre-wrap; margin-bottom:8px; }
+  .gans .muted{ color:var(--muted); }
+  .gpoint{ font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; }
+  .gpin{ width:64px; height:32px; border:1px solid var(--line); border-radius:6px; padding:0 8px; font-family:inherit; }
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
@@ -131,6 +138,22 @@
   .addblk{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
   .addblk button{ background:#eef0f4; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
   .addblk button:hover{ background:#e2e5ec; }
+  /* quiz editor */
+  .qtitle{ width:100%; height:38px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:14px; font-weight:600; margin-bottom:10px; box-sizing:border-box; }
+  .qcard{ border:1px solid var(--line); border-radius:9px; padding:12px; margin-bottom:10px; background:#fff; }
+  .qcard-hd{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .qcard-hd .qtype{ height:34px; border:1px solid var(--line); border-radius:7px; padding:0 8px; font-family:inherit; font-size:13px; }
+  .qcard-hd .qsp{ flex:1; }
+  .qpts{ font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .qpts input{ width:56px; height:32px; border:1px solid var(--line); border-radius:6px; padding:0 8px; font-family:inherit; }
+  .qdel{ background:#fde8e8; color:#c0392b; border:none; border-radius:6px; padding:7px 12px; font-size:12px; cursor:pointer; font-family:inherit; }
+  .qcard textarea{ width:100%; min-height:46px; resize:vertical; font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; box-sizing:border-box; margin-bottom:8px; }
+  .qopts{ display:flex; flex-direction:column; gap:7px; margin-bottom:8px; }
+  .qopt{ display:flex; align-items:center; gap:9px; }
+  .qopt input[type=text]{ flex:1; height:34px; border:1px solid var(--line); border-radius:6px; padding:0 10px; font-family:inherit; font-size:13px; }
+  .qopt-fixed{ flex:1; font-size:14px; }
+  .qoptdel{ background:none; border:none; color:var(--muted); cursor:pointer; font-size:17px; line-height:1; }
+  .qck{ display:flex; align-items:center; gap:8px; font-size:14px; margin-bottom:4px; }
 </style>
 </head>
 <body>
@@ -162,6 +185,7 @@
         <button class="on" data-t="modules">Modules</button>
         <button data-t="design">Design</button>
         <button data-t="progress">Staff Progress</button>
+        <button data-t="grading">Grading</button>
         <button data-t="publish">Publishing &amp; Settings</button>
       </div>
 
@@ -208,6 +232,16 @@
           <div class="acts"><button class="btn" id="refreshProg">Refresh</button></div>
           <div id="progMsg" class="hint" style="margin-top:12px"></div>
           <div id="progTable" style="margin-top:14px;overflow:auto"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="p-grading">
+        <div class="block">
+          <h3>Grading</h3>
+          <div class="hint" style="margin-bottom:14px">Open-response answers awaiting review. Assign points, then <strong>Save grade</strong> — the final score updates automatically (auto-graded points + what you award). Needs your Admin key (Publishing &amp; Settings tab).</div>
+          <div class="acts"><button class="btn" id="refreshGrade">Refresh</button></div>
+          <div id="gradeMsg" class="hint" style="margin-top:12px"></div>
+          <div id="gradeList" style="margin-top:14px"></div>
         </div>
       </div>
 
@@ -313,6 +347,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
   b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
   if(b.dataset.t === "progress") loadProgress();
+  if(b.dataset.t === "grading") loadGrading();
 }));
 
 /* ---------- staff progress (Firebase, via the progress function) ---------- */
@@ -469,14 +504,89 @@ mods.addEventListener("click", e => {
 document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); });
 document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",thumb:"",lessons:[]}); renderMods(); });
 
+/* ---------- grading queue ---------- */
+document.getElementById("refreshGrade").addEventListener("click", loadGrading);
+function findQuiz(quizId){
+  for(const m of (content.modules||[])) for(const les of (m.lessons||[])) for(const b of (les.blocks||[]))
+    if(b.type==="quiz" && b.id===quizId) return b;
+  return null;
+}
+async function loadGrading(){
+  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
+  const msg = document.getElementById("gradeMsg"), list = document.getElementById("gradeList");
+  if(!key){ msg.textContent = "Add your Admin key in the Publishing & Settings tab first."; list.innerHTML=""; return; }
+  msg.textContent = "Loading…"; list.innerHTML = "";
+  try{
+    const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"all", adminKey:key }) });
+    const j = await r.json();
+    if(!j.ok){ msg.textContent = j.error==="unauthorized" ? "Admin key rejected." : ("Error: "+(j.error||"unknown")); return; }
+    renderGrading(j.staff || []);
+  }catch(e){ msg.textContent = "Couldn't reach the server."; }
+}
+function renderGrading(staff){
+  const list = document.getElementById("gradeList"), msg = document.getElementById("gradeMsg");
+  const cards = [];
+  staff.forEach(s => {
+    const mods = s.modules || {};
+    Object.keys(mods).forEach(mt => {
+      const subs = mods[mt].submissions || {};
+      Object.keys(subs).forEach(qid => {
+        const sub = subs[qid];
+        if(!sub.needsGrading || sub.graded) return;
+        const quiz = findQuiz(qid);
+        const title = quiz ? (quiz.title || "Quiz") : qid;
+        const textQs = quiz ? (quiz.questions||[]).map((q,qi)=>({q,qi})).filter(x=>x.q.type==="text") : [];
+        const rows = textQs.map(({q,qi}) => {
+          const ans = sub.answers ? (sub.answers[q.id || String(qi)] || "") : "";
+          return `<div class="gq">
+            <div class="gqp">${esc(q.prompt||"")} <span class="gpts">(${q.points||0} pts)</span></div>
+            <div class="gans">${esc(String(ans)) || '<em class="muted">— no answer —</em>'}</div>
+            <label class="gpoint">Points <input type="number" min="0" max="${q.points||0}" class="gpin" data-qid="${esc(q.id||String(qi))}"></label>
+          </div>`;
+        }).join("");
+        cards.push(`<div class="staffcard" data-uid="${esc(s.uid)}" data-mod="${esc(mt)}" data-qz="${esc(qid)}" data-auto="${sub.autoScore||0}">
+          <div class="staffhd"><div><strong>${esc(s.name||'—')}</strong> <span class="sub">${esc(s.uid)}</span> · ${esc(mt)} · ${esc(title)}</div>
+            <button class="btn gsave">Save grade</button></div>
+          <div class="hint" style="margin-bottom:10px">Auto-graded: ${sub.autoScore||0} / ${sub.autoMax||0}. Open responses to grade: ${textQs.length}.</div>
+          ${rows || '<div class="hint">No open responses found (the quiz may have been edited since).</div>'}
+        </div>`);
+      });
+    });
+  });
+  msg.textContent = cards.length ? `${cards.length} submission${cards.length===1?'':'s'} awaiting grading.` : "Nothing to grade right now.";
+  list.innerHTML = cards.join("");
+}
+document.getElementById("gradeList").addEventListener("click", e => {
+  const btn = e.target.closest(".gsave"); if(btn) saveGrade(btn.closest(".staffcard"));
+});
+async function saveGrade(card){
+  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
+  if(!key) return;
+  const manual = {}; let sum = 0;
+  card.querySelectorAll(".gpin").forEach(inp => { const v = Number(inp.value)||0; manual[inp.dataset.qid] = v; sum += v; });
+  const gradedScore = (Number(card.dataset.auto)||0) + sum;
+  const btn = card.querySelector(".gsave"); const old = btn.textContent; btn.textContent = "Saving…"; btn.disabled = true;
+  try{
+    const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"grade", adminKey:key, uid:card.dataset.uid, module:card.dataset.mod, quizId:card.dataset.qz, manual, gradedScore }) });
+    const j = await r.json();
+    if(j.ok){ btn.textContent = "Saved ✓"; setTimeout(loadGrading, 900); }
+    else { btn.textContent = j.error==="unauthorized" ? "Key rejected" : "Failed"; btn.disabled = false; }
+  }catch(e){ btn.textContent = "Failed"; btn.disabled = false; }
+}
+
 /* ---------- lesson content editor ---------- */
 let lmIndex = -1;
-const BLK_LABEL = { h:"Heading", p:"Paragraph", list:"Bullet list", note:"Note", img:"Image" };
+const BLK_LABEL = { h:"Heading", p:"Paragraph", list:"Bullet list", olist:"Numbered list", note:"Note", img:"Image", video:"Video", quiz:"Quiz / Exam" };
+function rid(p){ return p + Math.random().toString(36).slice(2,9); }
 function newBlock(ty){
-  if(ty==="list") return { type:"list", items:[] };
-  if(ty==="img")  return { type:"img", src:"" };
+  if(ty==="list" || ty==="olist") return { type:ty, items:[] };
+  if(ty==="img")   return { type:"img", src:"" };
+  if(ty==="video") return { type:"video", url:"" };
+  if(ty==="quiz")  return { type:"quiz", id:rid("qz"), title:"Quiz", questions:[] };
   return { type:ty, text:"" };
 }
+function newQuestion(){ return { id:rid("q"), type:"mc", prompt:"", options:["",""], answer:0, points:1 }; }
 function openLessons(i){
   lmIndex = i;
   const mod = content.modules[i];
@@ -494,12 +604,53 @@ function blockEditor(b, li, bi){
   let inner = "";
   if(b.type==="h") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="text" value="${(b.text||'').replace(/"/g,'&quot;')}" placeholder="Heading text">`;
   else if(b.type==="p" || b.type==="note") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="text" placeholder="${b.type==='note'?'Highlighted note…':'Paragraph text…'}">${(b.text||'').replace(/</g,'&lt;')}</textarea>`;
-  else if(b.type==="list") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="items" placeholder="One bullet per line">${(b.items||[]).join("\n").replace(/</g,'&lt;')}</textarea>`;
+  else if(b.type==="list" || b.type==="olist") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="items" placeholder="One ${b.type==='olist'?'item':'bullet'} per line">${(b.items||[]).join("\n").replace(/</g,'&lt;')}</textarea>`;
   else if(b.type==="img") inner = `${b.src?`<img class="limgprev" data-act="setimg" data-l="${li}" data-b="${bi}" src="${b.src}">`:''}<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">${b.src?'Replace image':'Upload image'}</button>`;
+  else if(b.type==="video") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or video URL (e.g. https://youtu.be/…)">`;
+  else if(b.type==="quiz") inner = quizEditor(b, li, bi);
   return `<div class="blk">
     <div class="blk-hd"><span class="ty">${label}</span>
       <span class="tools"><button data-act="bup" data-l="${li}" data-b="${bi}">↑</button><button data-act="bdown" data-l="${li}" data-b="${bi}">↓</button><button data-act="bdel" data-l="${li}" data-b="${bi}">Delete</button></span>
     </div>${inner}</div>`;
+}
+const QTYPES = { mc:"Multiple choice", tf:"True / False", ms:"Select all that apply", text:"Open response" };
+function quizEditor(b, li, bi){
+  const qs = b.questions || [];
+  const questions = qs.map((q, qi) => questionEditor(q, li, bi, qi)).join("");
+  return `
+    <input type="text" class="qtitle" data-l="${li}" data-b="${bi}" value="${(b.title||'').replace(/"/g,'&quot;')}" placeholder="Quiz / exam title">
+    <div class="qlist">${questions || '<div class="hint" style="padding:4px 0">No questions yet.</div>'}</div>
+    <button class="btn2" data-act="addq" data-l="${li}" data-b="${bi}">+ Add question</button>`;
+}
+function questionEditor(q, li, bi, qi){
+  const typeSel = `<select class="qtype" data-l="${li}" data-b="${bi}" data-q="${qi}">${Object.keys(QTYPES).map(t=>`<option value="${t}" ${q.type===t?'selected':''}>${QTYPES[t]}</option>`).join("")}</select>`;
+  let body = "";
+  if(q.type==="text"){
+    body = `<label class="qck"><input type="checkbox" class="qmulti" data-l="${li}" data-b="${bi}" data-q="${qi}" ${q.multiline?'checked':''}> Long answer (paragraph)</label>
+      <div class="hint">Open responses are graded by hand in the Grading tab.</div>`;
+  } else {
+    const opts = q.type==="tf" ? ["True","False"] : (q.options||[]);
+    const rows = opts.map((o, oi) => {
+      const mark = q.type==="ms"
+        ? `<input type="checkbox" class="qcorrectm" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" ${(q.answers||[]).includes(oi)?'checked':''}>`
+        : `<input type="radio" name="cor-${li}-${bi}-${qi}" class="qcorrect" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" ${q.answer===oi?'checked':''}>`;
+      const txt = q.type==="tf"
+        ? `<span class="qopt-fixed">${o}</span>`
+        : `<input type="text" class="qof" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" value="${(o||'').replace(/"/g,'&quot;')}" placeholder="Option ${oi+1}">`;
+      const del = q.type==="tf" ? "" : `<button class="qoptdel" data-act="delopt" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}">×</button>`;
+      return `<div class="qopt">${mark}${txt}${del}</div>`;
+    }).join("");
+    const addOpt = q.type==="tf" ? "" : `<button class="btn2" data-act="addopt" data-l="${li}" data-b="${bi}" data-q="${qi}">+ Option</button>`;
+    body = `<div class="qopts">${rows}</div>${addOpt}<div class="hint">${q.type==="ms"?"Tick every correct option.":"Choose the correct option."}</div>`;
+  }
+  return `<div class="qcard">
+    <div class="qcard-hd">${typeSel}<span class="qsp"></span>
+      <label class="qpts">Points <input type="number" min="0" class="qf" data-l="${li}" data-b="${bi}" data-q="${qi}" data-k="points" value="${q.points!=null?q.points:1}"></label>
+      <button class="qdel" data-act="delq" data-l="${li}" data-b="${bi}" data-q="${qi}">Delete</button>
+    </div>
+    <textarea class="qf" data-l="${li}" data-b="${bi}" data-q="${qi}" data-k="prompt" placeholder="Question prompt…">${(q.prompt||'').replace(/</g,'&lt;')}</textarea>
+    ${body}
+  </div>`;
 }
 function renderLm(){
   const L = content.modules[lmIndex].lessons;
@@ -522,15 +673,43 @@ lmBody.addEventListener("input", e => {
   const t = e.target; if(lmIndex<0) return;
   const L = content.modules[lmIndex].lessons;
   if(t.classList.contains("ltitle")){ L[+t.dataset.l].title = t.value; return; }
+  if(t.classList.contains("qtitle")){ L[+t.dataset.l].blocks[+t.dataset.b].title = t.value; return; }
+  if(t.classList.contains("qof")){ L[+t.dataset.l].blocks[+t.dataset.b].questions[+t.dataset.q].options[+t.dataset.o] = t.value; return; }
+  if(t.classList.contains("qf")){
+    const q = L[+t.dataset.l].blocks[+t.dataset.b].questions[+t.dataset.q];
+    if(t.dataset.k==="points") q.points = Number(t.value)||0; else q[t.dataset.k] = t.value;
+    return;
+  }
   if(t.classList.contains("bf")){
     const blk = L[+t.dataset.l].blocks[+t.dataset.b];
     if(t.dataset.k==="items") blk.items = t.value.split("\n");
     else blk[t.dataset.k] = t.value;
   }
 });
+lmBody.addEventListener("change", e => {
+  const t = e.target; if(lmIndex<0) return;
+  const L = content.modules[lmIndex].lessons;
+  if(t.dataset.q == null) return;
+  const q = L[+t.dataset.l].blocks[+t.dataset.b].questions[+t.dataset.q];
+  if(t.classList.contains("qtype")){
+    q.type = t.value;
+    if((q.type==="mc"||q.type==="ms") && (!Array.isArray(q.options)||!q.options.length)) q.options=["",""];
+    if(q.type==="mc" && typeof q.answer!=="number") q.answer=0;
+    if(q.type==="ms" && !Array.isArray(q.answers)) q.answers=[];
+    if(q.type==="tf" && typeof q.answer!=="number") q.answer=0;
+    renderLm(); return;
+  }
+  if(t.classList.contains("qcorrect")){ q.answer = +t.dataset.o; return; }
+  if(t.classList.contains("qcorrectm")){
+    q.answers = q.answers || []; const o = +t.dataset.o;
+    if(t.checked){ if(!q.answers.includes(o)) q.answers.push(o); } else { q.answers = q.answers.filter(x=>x!==o); }
+    return;
+  }
+  if(t.classList.contains("qmulti")){ q.multiline = t.checked; return; }
+});
 lmBody.addEventListener("click", e => {
   const btn = e.target.closest("[data-act]"); if(!btn || lmIndex<0) return;
-  const act = btn.dataset.act, li = +btn.dataset.l, bi = +btn.dataset.b;
+  const act = btn.dataset.act, li = +btn.dataset.l, bi = +btn.dataset.b, qi = +btn.dataset.q, oi = +btn.dataset.o;
   const L = content.modules[lmIndex].lessons;
   if(act==="addblk"){ L[li].blocks.push(newBlock(btn.dataset.ty)); renderLm(); }
   else if(act==="ldel"){ if(confirm("Delete this lesson and its content?")){ L.splice(li,1); renderLm(); } }
@@ -540,6 +719,13 @@ lmBody.addEventListener("click", e => {
   else if(act==="bdown"){ const bl=L[li].blocks; if(bi<bl.length-1){ [bl[bi+1],bl[bi]]=[bl[bi],bl[bi+1]]; renderLm(); } }
   else if(act==="bdel"){ L[li].blocks.splice(bi,1); renderLm(); }
   else if(act==="setimg"){ pickImage({aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); }); }
+  else if(act==="addq"){ const blk=L[li].blocks[bi]; blk.questions=blk.questions||[]; blk.questions.push(newQuestion()); renderLm(); }
+  else if(act==="delq"){ L[li].blocks[bi].questions.splice(qi,1); renderLm(); }
+  else if(act==="addopt"){ const q=L[li].blocks[bi].questions[qi]; q.options=q.options||[]; q.options.push(""); renderLm(); }
+  else if(act==="delopt"){ const q=L[li].blocks[bi].questions[qi]; q.options.splice(oi,1);
+    if(q.type==="mc" && q.answer>=q.options.length) q.answer=0;
+    if(q.type==="ms") q.answers=(q.answers||[]).filter(x=>x!==oi).map(x=>x>oi?x-1:x);
+    renderLm(); }
 });
 
 /* ---------- design + photos ---------- */
