@@ -55,6 +55,10 @@
   .field input[type=color]{ width:54px; height:40px; border:1px solid var(--line); border-radius:7px; padding:3px; }
   .field input[type=text], .field input[type=password]{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; width:320px; max-width:100%; }
   .imgbox{ width:220px; height:120px; border:1px dashed #c7ccd6; border-radius:10px; background:#f7f8fa center/cover; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:13px; cursor:pointer; overflow:hidden; }
+  .imgacts{ display:flex; gap:8px; margin-top:10px; }
+  .imgacts button{ border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 13px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
+  .imgacts button:hover{ background:#f3eef9; }
+  .imgacts .remove{ color:#c0392b; }
   .hint{ font-size:13px; color:var(--muted); margin-top:8px; line-height:1.5; }
 
   /* custom dropdown */
@@ -140,12 +144,13 @@
       </div>
 
       <div class="panel" id="p-photos">
-        <div class="block"><h3>Login Logo</h3><div class="imgbox" id="logoLoginBox">Click to upload</div></div>
-        <div class="block"><h3>Alliance Logo</h3><div class="imgbox" id="logoAllianceBox">Click to upload</div><div class="hint">Next to the alliance name on the login footer.</div></div>
-        <div class="block"><h3>Verification Logo</h3><div class="imgbox" id="logoVerifyBox">Click to upload</div></div>
-        <div class="block"><h3>Dashboard Logo</h3><div class="imgbox" id="logoDashBox">Click to upload</div><div class="hint">Shown in the dashboard top bar.</div></div>
-        <div class="block"><h3>Footer Logo</h3><div class="imgbox" id="logoFooterBox">Click to upload</div><div class="hint">Shown in the dashboard footer.</div></div>
-        <div class="block"><h3>Login Background</h3><div class="imgbox" id="heroBox">Click to upload</div><div class="hint">Replaces the illustration on the login page.</div></div>
+        <div class="hint" style="margin-bottom:16px">Click an image to adjust or crop it, use <strong>Replace</strong> to upload a new one, or <strong>Remove</strong> to clear it.</div>
+        <div class="block"><h3>Login Logo</h3><div class="imgbox" id="logoLoginBox" data-key="logoLogin">Click to upload</div><div class="imgacts" data-key="logoLogin"><button class="replace">Replace</button><button class="remove">Remove</button></div></div>
+        <div class="block"><h3>Alliance Logo</h3><div class="imgbox" id="logoAllianceBox" data-key="allianceLogo">Click to upload</div><div class="imgacts" data-key="allianceLogo"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Next to the alliance name on the login footer.</div></div>
+        <div class="block"><h3>Verification Logo</h3><div class="imgbox" id="logoVerifyBox" data-key="logoVerify">Click to upload</div><div class="imgacts" data-key="logoVerify"><button class="replace">Replace</button><button class="remove">Remove</button></div></div>
+        <div class="block"><h3>Dashboard Logo</h3><div class="imgbox" id="logoDashBox" data-key="logoDash">Click to upload</div><div class="imgacts" data-key="logoDash"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Shown in the dashboard top bar.</div></div>
+        <div class="block"><h3>Footer Logo</h3><div class="imgbox" id="logoFooterBox" data-key="logoFooter">Click to upload</div><div class="imgacts" data-key="logoFooter"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Shown in the dashboard footer.</div></div>
+        <div class="block"><h3>Login Background</h3><div class="imgbox" id="heroBox" data-key="hero">Click to upload</div><div class="imgacts" data-key="hero"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Replaces the illustration on the login page.</div></div>
       </div>
 
       <div class="panel" id="p-publish">
@@ -237,9 +242,9 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
 
 /* ---------- cropper ---------- */
 let cropper=null, cropDone=null, cropOpts={};
-function openCropper(file, opts, done){
+function openCropper(source, opts, done){
   cropDone=done; cropOpts=opts||{};
-  const url=URL.createObjectURL(file);
+  const url = (typeof source === "string") ? source : URL.createObjectURL(source);
   cropImg.src=url; cropm.classList.add("open");
   if(cropper) cropper.destroy();
   cropper=new Cropper(cropImg,{ viewMode:1, autoCropArea:1, background:false, aspectRatio:opts.aspect,
@@ -289,7 +294,8 @@ mods.addEventListener("input", e => { const t=e.target; if(t.dataset.k) content.
 mods.addEventListener("click", e => {
   const t=e.target;
   if(t.classList.contains("del")){ content.modules.splice(t.dataset.i,1); renderMods(); return; }
-  if(t.classList.contains("thumb")){ const i=t.dataset.i; pickImage({aspect:1.9,maxW:700}, url=>{ content.modules[i].thumb=url; renderMods(); }); return; }
+  if(t.classList.contains("thumb")){ const i=t.dataset.i; const cur=content.modules[i].thumb; const done=url=>{ content.modules[i].thumb=url; renderMods(); };
+    cur ? openCropper(cur,{aspect:1.9,maxW:700},done) : pickImage({aspect:1.9,maxW:700},done); return; }
   if(t.classList.contains("dd-sel")){ t.parentElement.classList.toggle("open"); return; }
   if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i].cat=t.dataset.v; renderMods(); return; }
 });
@@ -315,9 +321,21 @@ cAccent.addEventListener("input", ()=> content.theme.accent=cAccent.value);
 cVerify.addEventListener("input", ()=> content.theme.verifyBar=cVerify.value);
 tAlliance.addEventListener("input", ()=> content.theme.allianceName=tAlliance.value);
 tCopyright.addEventListener("input", ()=> content.theme.copyright=tCopyright.value);
-function wireLogo(id,key){ document.getElementById(id).addEventListener("click", ()=> pickImage({aspect:NaN,maxW:500,png:true}, url=>{ content.theme[key]=url; hydrate(); })); }
-wireLogo("logoLoginBox","logoLogin"); wireLogo("logoVerifyBox","logoVerify"); wireLogo("logoDashBox","logoDash"); wireLogo("logoFooterBox","logoFooter"); wireLogo("logoAllianceBox","allianceLogo");
-heroBox.addEventListener("click", ()=> pickImage({aspect:NaN,maxW:1600}, url=>{ content.theme.hero=url; hydrate(); }));
+const IMG_OPTS = {
+  logoLogin:{aspect:NaN,maxW:700,png:true}, allianceLogo:{aspect:NaN,maxW:700,png:true},
+  logoVerify:{aspect:NaN,maxW:700,png:true}, logoDash:{aspect:NaN,maxW:700,png:true},
+  logoFooter:{aspect:NaN,maxW:700,png:true}, hero:{aspect:NaN,maxW:1600},
+};
+function editImage(key){ const cur=content.theme[key]; const done=url=>{ content.theme[key]=url; hydrate(); };
+  cur ? openCropper(cur, IMG_OPTS[key], done) : pickImage(IMG_OPTS[key], done); }
+function replaceImage(key){ pickImage(IMG_OPTS[key], url=>{ content.theme[key]=url; hydrate(); }); }
+function removeImage(key){ content.theme[key]=""; hydrate(); }
+document.querySelectorAll("#p-photos .imgbox[data-key]").forEach(b => b.addEventListener("click", ()=> editImage(b.dataset.key)));
+document.getElementById("p-photos").addEventListener("click", e => {
+  const a=e.target.closest(".imgacts"); if(!a) return;
+  if(e.target.classList.contains("replace")) replaceImage(a.dataset.key);
+  if(e.target.classList.contains("remove")) removeImage(a.dataset.key);
+});
 
 /* ---------- preview / download / publish ---------- */
 document.getElementById("preview").addEventListener("click", ()=>{
