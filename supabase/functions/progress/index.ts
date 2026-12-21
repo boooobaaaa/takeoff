@@ -1,0 +1,174 @@
+// ============================================================
+// Edge Function: progress  (staff module progress -> Firestore)
+//
+//   POST { action:"get",  session, module }
+//        -> { ok:true, progress:{ done:[...], current } | null }
+//
+//   POST { action:"save", session, module, done:[...], current }
+//        -> { ok:true }
+//
+// Identity comes from the SAME HMAC session token the `auth`
+// function issues (no extra login). Firestore is written with a
+// Google service account, so it can stay locked to server-only.
+//
+// Deploy with "Verify JWT" turned OFF.
+// Secrets: APP_SECRET, FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL,
+//          FIREBASE_PRIVATE_KEY   (see FIREBASE_SETUP.md)
+// ============================================================
+
+const APP_SECRET   = Deno.env.get("APP_SECRET")!;
+const PROJECT_ID   = Deno.env.get("FIREBASE_PROJECT_ID")!;
+const CLIENT_EMAIL = Deno.env.get("FIREBASE_CLIENT_EMAIL")!;
+const PRIVATE_KEY  = (Deno.env.get("FIREBASE_PRIVATE_KEY") || "").replace(/\\n/g, "\n");
+
+const enc = new TextEncoder();
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+function json(obj: unknown, status = 200) {
+  return new Response(JSON.stringify(obj), {
+    status, headers: { ...CORS, "content-type": "application/json" },
+  });
+}
+
+// ---------- base64url ----------
+function b64url(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlStr(s: string): string { return b64url(enc.encode(s)); }
+function b64urlDecode(s: string): string {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return atob(s);
+}
+
+// ---------- HMAC session (matches the auth function) ----------
+async function hmac(data: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", enc.encode(APP_SECRET),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+  return b64url(new Uint8Array(sig));
+}
+async function verifySession(token: string): Promise<{ uid: string } | null> {
+  if (!token || !token.includes(".")) return null;
+  const i = token.lastIndexOf(".");
+  const sp = token.slice(0, i), sig = token.slice(i + 1);
+  if ((await hmac(sp)) !== sig) return null;
+  try {
+    const p = JSON.parse(b64urlDecode(sp));
+    if (!p.uid || typeof p.exp !== "number" || Date.now() > p.exp) return null;
+    return { uid: String(p.uid) };
+  } catch { return null; }
+}
+
+// ---------- Google service-account access token (cached) ----------
+let _tok = { value: "", exp: 0 };
+function pemToDer(pem: string): Uint8Array {
+  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const bin = atob(body);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function accessToken(): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (_tok.value && now < _tok.exp - 60) return _tok.value;
+
+  const header = b64urlStr(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = b64urlStr(JSON.stringify({
+    iss: CLIENT_EMAIL,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now, exp: now + 3600,
+  }));
+  const signingInput = `${header}.${claim}`;
+
+  const key = await crypto.subtle.importKey(
+    "pkcs8", pemToDer(PRIVATE_KEY),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sigBuf = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(signingInput));
+  const jwt = `${signingInput}.${b64url(new Uint8Array(sigBuf))}`;
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: jwt,
+    }),
+  }).then((r) => r.json());
+
+  if (!res.access_token) throw new Error("token exchange failed");
+  _tok = { value: res.access_token, exp: now + (res.expires_in || 3600) };
+  return _tok.value;
+}
+
+// ---------- Firestore REST (whole-doc JSON kept in one string field) ----------
+function docUrl(uid: string): string {
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}` +
+    `/databases/(default)/documents/progress/${encodeURIComponent(uid)}`;
+}
+async function readDoc(uid: string, at: string): Promise<Record<string, unknown>> {
+  const r = await fetch(docUrl(uid), { headers: { Authorization: `Bearer ${at}` } });
+  if (r.status === 404) return { modules: {} };
+  const j = await r.json();
+  const raw = j?.fields?.data?.stringValue;
+  if (!raw) return { modules: {} };
+  try { const o = JSON.parse(raw); if (!o.modules) o.modules = {}; return o; }
+  catch { return { modules: {} }; }
+}
+async function writeDoc(uid: string, at: string, data: Record<string, unknown>): Promise<void> {
+  const url = docUrl(uid) + "?updateMask.fieldPaths=data";
+  await fetch(url, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${at}`, "content-type": "application/json" },
+    body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(data) } } }),
+  });
+}
+
+// ---------- handler ----------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400); }
+
+  const sess = await verifySession(body.session || "");
+  if (!sess) return json({ ok: false, error: "unauthorized" }, 401);
+
+  const uid = sess.uid;
+  const mod = String(body.module || "").slice(0, 200);
+  if (!mod) return json({ ok: false, error: "module required" }, 400);
+
+  const at = await accessToken();
+
+  if (body.action === "get") {
+    const data = await readDoc(uid, at);
+    const mods = (data.modules || {}) as Record<string, any>;
+    const p = mods[mod] || null;
+    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0 } : null });
+  }
+
+  if (body.action === "save") {
+    const data = await readDoc(uid, at);
+    const mods = (data.modules || {}) as Record<string, any>;
+    mods[mod] = {
+      done: Array.isArray(body.done) ? body.done.slice(0, 500) : [],
+      current: Number(body.current) || 0,
+      updated: Date.now(),
+    };
+    data.modules = mods;
+    await writeDoc(uid, at, data);
+    return json({ ok: true });
+  }
+
+  return json({ ok: false, error: "unknown action" }, 400);
+});

@@ -176,11 +176,22 @@ const LESSONS = [];
 SECTIONS.forEach(s => s.lessons.forEach(name => LESSONS.push({ section:s.name, name })));
 const TOTAL = LESSONS.length;
 
-/* progress state, saved per module in this browser */
+/* progress state: Firebase-backed, with a localStorage cache for speed/offline */
+const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1" };
+const session = sessionStorage.getItem("takeoff_session") || "";
 const PKEY = "takeoff_progress_" + moduleName;
 let done = new Set(), current = 0;
 try{ const sv = JSON.parse(localStorage.getItem(PKEY) || "{}"); done = new Set(sv.done || []); current = Math.min(sv.current || 0, TOTAL-1); }catch(e){}
-function saveProg(){ try{ localStorage.setItem(PKEY, JSON.stringify({ done:[...done], current })); }catch(e){} }
+function cacheLocal(){ try{ localStorage.setItem(PKEY, JSON.stringify({ done:[...done], current })); }catch(e){} }
+function saveProg(){
+  cacheLocal();
+  if(CONFIG.apiBase && session){
+    fetch(CONFIG.apiBase + "/progress", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"save", session, module:moduleName, done:[...done], current })
+    }).catch(()=>{});
+  }
+}
 
 const lessonsEl = document.getElementById("lessons");
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0f1b4c" stroke-width="3.2"><path d="M5 13l4 4L19 7"/></svg>';
@@ -210,6 +221,25 @@ function goTo(i){
 renderLessons(); renderProgress();
 document.getElementById("lessonTitle").textContent = LESSONS[current].name;
 lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les"); if(les) goTo(+les.dataset.idx); });
+
+/* pull saved progress from Firebase (source of truth); the local cache above shows instantly meanwhile */
+(async function loadRemote(){
+  if(!CONFIG.apiBase || !session) return;
+  try{
+    const r = await fetch(CONFIG.apiBase + "/progress", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"get", session, module:moduleName })
+    });
+    const j = await r.json();
+    if(j && j.ok && j.progress){
+      done = new Set(j.progress.done || []);
+      current = Math.min(j.progress.current || 0, TOTAL-1);
+      renderLessons(); renderProgress();
+      document.getElementById("lessonTitle").textContent = LESSONS[current].name;
+      cacheLocal();
+    }
+  }catch(e){}
+})();
 
 /* ---- course-navigation cards (placeholder) ---- */
 const CARDS = [
