@@ -3,60 +3,283 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Takeoff — Dashboard</title>
+<title>Takeoff — Learning</title>
 <style>
-  @font-face{ font-family:"Neue Plak"; font-weight:300; font-style:normal; font-display:swap;
-    src:url("assets/fonts/NeuePlak-Light.woff2") format("woff2"); }
-  @font-face{ font-family:"Neue Plak"; font-weight:400; font-style:normal; font-display:swap;
-    src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); }
-  @font-face{ font-family:"Neue Plak"; font-weight:600; font-style:normal; font-display:swap;
-    src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); }
-  @font-face{ font-family:"Neue Plak"; font-weight:700; font-style:normal; font-display:swap;
-    src:url("assets/fonts/NeuePlak-Bold.woff2") format("woff2"); }
+  @font-face{ font-family:"Neue Plak"; font-weight:300; src:url("assets/fonts/NeuePlak-Light.woff2") format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Neue Plak"; font-weight:400; src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Neue Plak"; font-weight:600; src:url("assets/fonts/NeuePlak-SemiBold.woff2") format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Neue Plak"; font-weight:700; src:url("assets/fonts/NeuePlak-Bold.woff2") format("woff2"); font-display:swap; }
+  @font-face{ font-family:"Neue Plak"; font-weight:800; src:url("assets/fonts/NeuePlak-Black.woff2") format("woff2"); font-display:swap; }
+
+  :root{
+    --purple:#4a2a8f;        /* top bar */
+    --purple-2:#5b2d9c;
+    --tile:#101b45;          /* nav tiles */
+    --tile-strip:#2f6df0;
+    --accent:#5b2d9c;        /* links / numbers */
+    --ink:#2b2f38;
+    --muted:#737a84;
+    --page:#f3f4f6;
+    --card:#ffffff;
+    --line:#e7e9ee;
+  }
   *{ box-sizing:border-box; margin:0; padding:0; }
-  html,body{ height:100%; }
   body{
     font-family:"Neue Plak",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    background:#f4f5f7; color:#1a1a1a; display:flex; align-items:center; justify-content:center;
-    -webkit-font-smoothing:antialiased;
+    background:var(--page); color:var(--ink); -webkit-font-smoothing:antialiased;
   }
-  .box{ text-align:center; }
-  .box .tick{ width:64px; height:64px; margin:0 auto 22px; }
-  h1{ font-size:30px; font-weight:700; margin-bottom:10px; }
-  p{ font-size:17px; color:#5a6069; }
-  .who{ color:#2f2bd1; font-weight:600; }
+  a{ color:inherit; text-decoration:none; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    height:62px; background:var(--purple); display:flex; align-items:center;
+    justify-content:space-between; padding:0 26px; position:relative; z-index:20;
+  }
+  .topbar .logo{ display:flex; align-items:center; gap:10px; }
+  .topbar .logo svg{ width:34px; height:34px; display:block; }
+  .topbar .logo .wm{ color:#fff; font-weight:800; font-size:20px; letter-spacing:.5px; }
+  .topbar .tools{ display:flex; align-items:center; gap:22px; }
+  .topbar .tools button{ background:none; border:none; cursor:pointer; color:#fff; display:flex; }
+  .topbar .tools svg{ width:22px; height:22px; }
+
+  .menu{
+    position:absolute; right:22px; top:58px; background:#fff; border:1px solid var(--line);
+    border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.14); min-width:180px; padding:8px; display:none;
+  }
+  .menu.open{ display:block; }
+  .menu a{ display:block; padding:11px 14px; border-radius:7px; font-size:15px; }
+  .menu a:hover{ background:var(--page); }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative; padding:34px 0 120px; overflow:hidden;
+    background:
+      radial-gradient(130% 80% at 20% 0%, #ffffff 0%, rgba(255,255,255,0) 42%),
+      radial-gradient(120% 70% at 85% 10%, #eaf3fb 0%, rgba(234,243,251,0) 46%),
+      linear-gradient(180deg,#bcd9ef 0%, #cfe4f3 44%, #e9f1f7 100%);
+  }
+  .hero::before,.hero::after{
+    content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.7);
+    filter:blur(26px);
+  }
+  .hero::before{ width:360px; height:150px; top:60px; left:8%; }
+  .hero::after{ width:420px; height:170px; top:150px; right:12%; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 26px; position:relative; z-index:2; }
+
+  .hero-top{ display:flex; justify-content:flex-end; gap:30px; margin-bottom:10px; }
+  .hero-top a{ color:#39506a; font-weight:600; font-size:15px; display:flex; align-items:center; gap:7px; }
+  .hero-top svg{ width:17px; height:17px; }
+
+  .tiles{ display:flex; gap:4px; width:270px; margin:6px auto 0; }
+  .tile{ flex:1; background:var(--tile); color:#fff; border-radius:4px 4px 0 0; overflow:hidden; cursor:pointer; }
+  .tile .label{ padding:18px 16px 26px; font-size:20px; font-weight:600; line-height:1.15; min-height:92px; }
+  .tile .strip{ height:34px; background:var(--tile-strip); display:flex; align-items:center; justify-content:center; }
+  .tile .strip svg{ width:18px; height:18px; color:#fff; }
+
+  .greet{ text-align:center; margin-top:46px; }
+  .greet h1{ color:#fff; font-size:32px; font-weight:700; text-shadow:0 1px 10px rgba(40,60,90,.35); margin-bottom:20px; }
+  .search{ max-width:560px; margin:0 auto; position:relative; }
+  .search input{
+    width:100%; height:52px; border:none; border-radius:8px; padding:0 20px 0 50px;
+    font-size:16px; font-family:inherit; outline:none; box-shadow:0 4px 18px rgba(30,50,80,.14);
+  }
+  .search svg{ position:absolute; left:18px; top:16px; width:20px; height:20px; color:var(--muted); }
+
+  /* ---------- content ---------- */
+  .content{ max-width:1180px; margin:0 auto; padding:0 26px 60px; position:relative; z-index:5;
+    display:grid; grid-template-columns:330px 1fr; gap:26px; margin-top:-80px; }
+
+  .card{ background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .profile{ padding:26px; }
+  .profile .head{ display:flex; align-items:center; gap:20px; padding-bottom:22px; border-bottom:1px solid var(--line); }
+  .avatar{ width:74px; height:74px; border-radius:50%; background:#eef0f4; display:flex; align-items:center; justify-content:center; }
+  .avatar svg{ width:40px; height:40px; color:var(--accent); }
+  .stat{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .stat:last-child{ margin-bottom:0; }
+  .stat svg{ width:20px; height:20px; color:var(--ink); }
+  .stat b{ font-size:16px; }
+  .stat a{ color:var(--accent); font-weight:600; font-size:15px; }
+
+  .sect{ padding:22px 26px; border-top:1px solid var(--line); }
+  .sect .row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .sect h3{ font-size:15px; font-weight:700; color:#434a54; }
+  .sect .add{ color:var(--accent); font-weight:600; font-size:14px; }
+  .playlists{ display:flex; justify-content:space-between; text-align:center; }
+  .playlists .n{ font-size:22px; font-weight:700; color:var(--accent); }
+  .playlists .l{ font-size:12px; color:var(--muted); margin-top:3px; }
+  .transcript{ display:flex; justify-content:space-between; text-align:center; }
+  .transcript .n{ font-size:26px; font-weight:700; color:var(--accent); }
+  .transcript .l{ font-size:11px; color:var(--muted); margin-top:4px; letter-spacing:.4px; }
+
+  /* continue learning */
+  .learn{ }
+  .learn-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-top:4px; }
+  .learn-head h2{ font-size:22px; font-weight:700; }
+  .nav{ display:flex; gap:8px; }
+  .nav button{ width:38px; height:38px; border:none; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; font-size:16px; }
+  .nav button:hover{ background:var(--purple-2); }
+  .rail{ display:flex; gap:18px; overflow-x:auto; scroll-behavior:smooth; padding-bottom:8px; scrollbar-width:none; }
+  .rail::-webkit-scrollbar{ display:none; }
+  .course{ flex:0 0 230px; background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); overflow:hidden; display:flex; flex-direction:column; }
+  .course .thumb{ height:110px; }
+  .course .body{ padding:16px; display:flex; flex-direction:column; flex:1; }
+  .course .cat{ font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .course .title{ font-size:16px; font-weight:700; line-height:1.25; margin-bottom:12px; }
+  .course .status{ font-size:13px; color:var(--muted); margin-top:auto; }
+  .course .foot{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .course .foot .more{ color:var(--muted); letter-spacing:2px; font-weight:700; }
+  .course .foot .launch{ color:var(--accent); font-weight:700; font-size:14px; }
+  .dots{ display:flex; gap:7px; justify-content:center; margin-top:18px; }
+  .dots span{ width:8px; height:8px; border-radius:50%; background:#cfd4dc; }
+  .dots span.on{ background:var(--accent); }
+
+  @media (max-width:880px){
+    .content{ grid-template-columns:1fr; margin-top:-60px; }
+  }
 </style>
 </head>
 <body>
-  <div class="box">
-    <div class="tick" aria-hidden="true">
-      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="32" cy="32" r="30" fill="#2f2bd1"/>
-        <path d="M20 33 L29 42 L45 24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- top bar -->
+  <header class="topbar">
+    <a class="logo" href="dashboard.html">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" rx="18" fill="#fff"/>
+        <g fill="none" stroke="#4a2a8f" stroke-width="5" stroke-linecap="round">
+          <circle cx="50" cy="50" r="28"/><path d="M22 50H78 M50 22V78"/>
+          <path d="M29 35 Q50 49 71 35 M29 65 Q50 51 71 65"/>
+        </g>
       </svg>
+      <span class="wm">TAKEOFF</span>
+    </a>
+    <div class="tools">
+      <button aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
+      <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     </div>
-    <h1>You're verified<span id="name"></span></h1>
-    <p>Full dashboard coming next.</p>
+    <nav class="menu" id="menu">
+      <a href="dashboard.html">Home</a>
+      <a href="#" id="logout">Log out</a>
+    </nav>
+  </header>
+
+  <!-- hero -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.7"/><path d="M12 17h.01"/></svg>Help desk</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Community</a>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><div class="label">Career<br>Center</div><div class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        <div class="tile"><div class="label">Learning</div><div class="strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div></div>
+      </div>
+
+      <div class="greet">
+        <h1 id="greeting">What would you like to learn today?</h1>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" placeholder="Search for learning" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- content -->
+  <div class="content">
+    <!-- left column -->
+    <aside>
+      <div class="card profile">
+        <div class="head">
+          <div class="avatar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+          <div>
+            <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-5"/></svg><b>0</b>&nbsp;Completions</div>
+            <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>0</b>&nbsp;Hours</div>
+          </div>
+        </div>
+        <div class="sect" style="border-top:none; padding-left:0; padding-right:0;">
+          <div class="row"><h3>Your Subjects</h3><a class="add" href="#">Add</a></div>
+        </div>
+        <div class="sect" style="padding-left:0; padding-right:0;">
+          <h3 style="margin-bottom:16px;">Your Playlists</h3>
+          <div class="playlists">
+            <div><div class="n">0</div><div class="l">Created</div></div>
+            <div><div class="n">0</div><div class="l">Followers</div></div>
+            <div><div class="n">0</div><div class="l">Followed</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:22px; padding:22px 26px;">
+        <div class="row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <h3 style="font-size:15px; font-weight:700; color:#434a54;">Transcript</h3><a class="add" href="#" style="color:var(--accent); font-weight:600; font-size:14px;">View</a>
+        </div>
+        <div class="transcript">
+          <div><div class="n">0</div><div class="l">PAST DUE</div></div>
+          <div><div class="n">0</div><div class="l">DUE SOON</div></div>
+          <div><div class="n">0</div><div class="l">ASSIGNED</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- main column -->
+    <main class="learn">
+      <div class="learn-head">
+        <h2>Continue Learning</h2>
+        <div class="nav"><button id="prev">‹</button><button id="next">›</button></div>
+      </div>
+      <div class="rail" id="rail"></div>
+      <div class="dots"><span class="on"></span><span></span><span></span></div>
+    </main>
   </div>
 
 <script>
 const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1", loginUrl: "index.html" };
 
-// Pull the signed session out of the URL fragment and stash it.
+/* ---- session ---- */
 const m = location.hash.match(/session=([^&]+)/);
-if (m){
-  sessionStorage.setItem("takeoff_session", m[1]);
-  history.replaceState(null, "", location.pathname);
-}
+if (m){ sessionStorage.setItem("takeoff_session", m[1]); history.replaceState(null,"",location.pathname); }
 const session = sessionStorage.getItem("takeoff_session");
-
 if (CONFIG.apiBase && !session){ location.replace(CONFIG.loginUrl); }
 
-try {
-  const payload = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/");
-  const data = JSON.parse(atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
-  if (data.un) document.getElementById("name").textContent = ", " + data.un;
-} catch(e){}
+let who = "";
+try{
+  const p = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/");
+  who = JSON.parse(atob(p + "=".repeat((4 - p.length%4)%4))).un || "";
+}catch(e){}
+document.getElementById("greeting").textContent =
+  (who ? "Hi " + who + "! " : "") + "What would you like to learn today?";
+
+/* ---- menu + logout ---- */
+const menu = document.getElementById("menu");
+document.getElementById("menuBtn").addEventListener("click", () => menu.classList.toggle("open"));
+document.addEventListener("click", e => { if(!e.target.closest(".tools") && !e.target.closest(".menu")) menu.classList.remove("open"); });
+document.getElementById("logout").addEventListener("click", e => {
+  e.preventDefault(); sessionStorage.removeItem("takeoff_session"); location.replace(CONFIG.loginUrl);
+});
+
+/* ---- course cards (swap these for your real modules, or load from Supabase later) ---- */
+const COURSES = [
+  { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", c1:"#3b6fd4", c2:"#5b8ef0" },
+  { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", c1:"#1f9d7a", c2:"#43c79e" },
+  { cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered / Past Due", c1:"#b4632b", c2:"#e08a45" },
+  { cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"In Progress / Past Due", c1:"#5b2d9c", c2:"#8655c9" },
+  { cat:"Online Class", title:"Radio & Comms Basics", status:"Registered", c1:"#2b6b8f", c2:"#48a0c9" },
+];
+const rail = document.getElementById("rail");
+rail.innerHTML = COURSES.map(c => `
+  <div class="course">
+    <div class="thumb" style="background:linear-gradient(135deg,${c.c1},${c.c2})"></div>
+    <div class="body">
+      <div class="cat">${c.cat}</div>
+      <div class="title">${c.title}</div>
+      <div class="status">${c.status}</div>
+      <div class="foot"><span class="more">•••</span><a class="launch" href="#">${c.cat==="Curriculum"?"Open":"Launch"}</a></div>
+    </div>
+  </div>`).join("");
+
+/* ---- carousel ---- */
+document.getElementById("next").addEventListener("click", () => rail.scrollBy({left:496, behavior:"smooth"}));
+document.getElementById("prev").addEventListener("click", () => rail.scrollBy({left:-496, behavior:"smooth"}));
 </script>
 </body>
 </html>
