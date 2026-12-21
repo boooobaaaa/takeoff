@@ -129,6 +129,8 @@
   .course .cat{ font-size:12px; color:var(--muted); margin-bottom:6px; }
   .course .title{ font-size:16px; font-weight:700; line-height:1.25; margin-bottom:12px; }
   .course .status{ font-size:13px; color:var(--muted); margin-top:auto; }
+  .course .status.due{ color:#c0392b; font-weight:600; }
+  .course .status.done{ color:#1f9d6b; font-weight:600; }
   .course .foot{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
   .course .foot .more{ color:var(--muted); letter-spacing:2px; font-weight:700; }
   .course .foot .launch{ color:var(--accent); font-weight:700; font-size:14px; }
@@ -215,8 +217,8 @@
         <div class="head">
           <div class="avatar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></div>
           <div>
-            <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-5"/></svg><b>0</b>&nbsp;Completions</div>
-            <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>0</b>&nbsp;Hours</div>
+            <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-5"/></svg><b id="stCompletions">0</b>&nbsp;Completions</div>
+            <div class="stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="stHours">0</b>&nbsp;Hours</div>
           </div>
         </div>
         <div class="sect" style="border-top:none; padding-left:0; padding-right:0;">
@@ -238,9 +240,9 @@
           <h3 style="font-size:15px; font-weight:700; color:#434a54;">Transcript</h3><a class="add" href="#" style="color:var(--accent); font-weight:600; font-size:14px;">View</a>
         </div>
         <div class="transcript">
-          <div><div class="n">0</div><div class="l">PAST DUE</div></div>
-          <div><div class="n">0</div><div class="l">DUE SOON</div></div>
-          <div><div class="n">0</div><div class="l">ASSIGNED</div></div>
+          <div><div class="n" id="tPastDue">0</div><div class="l">PAST DUE</div></div>
+          <div><div class="n" id="tDueSoon">0</div><div class="l">DUE SOON</div></div>
+          <div><div class="n" id="tAssigned">0</div><div class="l">ASSIGNED</div></div>
         </div>
       </div>
     </aside>
@@ -302,23 +304,71 @@ const TRACKS = [
   { key:"Advanced" },
 ];
 let courses = [
-  { track:"Foundations",        cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"Required" },
-  { track:"Foundations",        cat:"Online Class", title:"Customer Service Essentials", status:"Required" },
-  { track:"Airport Services",   cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered" },
-  { track:"In-Flight Services", cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered" },
-  { track:"Ground Services",    cat:"Online Class", title:"Radio & Comms Basics", status:"Registered" },
-  { track:"Advanced",           cat:"Curriculum",   title:"Advanced Operations", status:"Optional" },
+  { track:"Foundations",        cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", due:"2026-12-31" },
+  { track:"Foundations",        cat:"Online Class", title:"Customer Service Essentials", due:"2026-12-25" },
+  { track:"Airport Services",   cat:"Online Class", title:"Boarding & Gate Procedures", due:"" },
+  { track:"In-Flight Services", cat:"Online Class", title:"In-Flight Safety Briefing", due:"" },
+  { track:"Ground Services",    cat:"Online Class", title:"Radio & Comms Basics", due:"" },
+  { track:"Advanced",           cat:"Curriculum",   title:"Advanced Operations", due:"" },
 ];
 const tracksHost = document.getElementById("tracks");
 function trackOf(c){ return TRACKS.some(t => t.key === c.track) ? c.track : TRACKS[0].key; }
 
+/* ---- live status, derived from this person's own progress + the module's due date ---- */
+let prog = {};   // { "<module title>": { done:[], current, total, seconds } }  from Firebase
+const WEEK = 7*24*3600*1000;
+function statusFor(c){
+  const p = prog[c.title];
+  const total = p && p.total ? p.total : 0;
+  const doneN = p ? (p.done||[]).length : 0;
+  const completed = total > 0 && doneN >= total;
+  const started = !!p && ((p.current||0) > 0 || doneN > 0);     // opened + advanced at least once
+  const dueStr = p && p.due ? p.due : null;                     // this person's own due date
+  const dueT = dueStr ? new Date(dueStr + "T23:59:59").getTime() : null;
+  const pastDue = dueT !== null && !completed && dueT < Date.now();
+  const base = completed ? "Completed" : (started ? "In Progress" : "Registered");
+  return { base, completed, started, pastDue, dueT, label: pastDue ? base + " / Past Due" : base };
+}
+
 function cardHTML(c, gi){
   const g = GRAD[gi % GRAD.length];
   const bg = c.thumb ? `background:url('${c.thumb}') center/cover no-repeat` : `background:linear-gradient(135deg,${g[0]},${g[1]})`;
+  const s = statusFor(c);
+  const cls = s.completed ? "done" : (s.pastDue ? "due" : "");
   return `<div class="course"><div class="thumb" style="${bg}"></div><div class="body">
     <div class="cat">${c.cat||''}</div><div class="title">${c.title||''}</div>
-    <div class="status">${c.status||''}</div>
+    <div class="status ${cls}">${s.label}</div>
     <div class="foot"><span class="more">•••</span><a class="launch" href="course.html?m=${encodeURIComponent(c.title||'')}">${c.cat==="Curriculum"?"Open":"Launch"}</a></div></div></div>`;
+}
+
+function renderStats(){
+  let completions = 0, seconds = 0, past = 0, soon = 0, assigned = 0;
+  const now = Date.now();
+  courses.forEach(c => {
+    const p = prog[c.title];
+    if(p && p.seconds) seconds += p.seconds;
+    const s = statusFor(c);
+    if(s.completed){ completions++; return; }
+    if(s.dueT !== null && s.dueT < now) past++;
+    else if(s.dueT !== null && s.dueT - now <= WEEK) soon++;
+    else assigned++;
+  });
+  document.getElementById("stCompletions").textContent = completions;
+  document.getElementById("stHours").textContent = seconds > 0 ? (seconds/3600).toFixed(1) : "0";
+  document.getElementById("tPastDue").textContent = past;
+  document.getElementById("tDueSoon").textContent = soon;
+  document.getElementById("tAssigned").textContent = assigned;
+}
+
+function loadMine(){
+  if(!CONFIG.apiBase || !session){ renderStats(); return; }
+  fetch(CONFIG.apiBase + "/progress", {
+    method:"POST", headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ action:"mine", session })
+  }).then(r=>r.json()).then(j=>{
+    if(j && j.ok && j.modules) prog = j.modules;
+    renderCourses(); renderStats();
+  }).catch(()=>{ renderStats(); });
 }
 function renderCourses(){
   let gi = 0;
@@ -337,6 +387,7 @@ function renderCourses(){
   tracksHost.innerHTML = html || `<div class="empty-note">No modules yet.</div>`;
 }
 renderCourses();
+loadMine();
 
 /* per-category carousel: arrows page the nearest rail by 4 cards */
 function railStep(rail){ const c = rail.querySelector(".course"); return c ? (c.getBoundingClientRect().width + 16) * 4 : rail.clientWidth; }
@@ -366,7 +417,7 @@ function loadContent(cb){
 }
 loadContent(d => {
   if(d && d.theme) applyTheme(d.theme);
-  if(d && Array.isArray(d.modules) && d.modules.length){ courses = d.modules; renderCourses(); }
+  if(d && Array.isArray(d.modules) && d.modules.length){ courses = d.modules; renderCourses(); renderStats(); }
 });
 
 /* back to top */

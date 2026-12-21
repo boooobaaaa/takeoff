@@ -198,6 +198,11 @@ const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1
 const session = sessionStorage.getItem("takeoff_session") || "";
 let staffName = "";
 try{ const p = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/"); const dd = JSON.parse(atob(p + "=".repeat((4 - p.length%4)%4))); staffName = dd.nick || dd.un || ""; }catch(e){}
+
+/* active-time tracking: count seconds only while the tab is actually visible */
+let baseSeconds = 0, sessionSeconds = 0;
+const totalSeconds = () => baseSeconds + sessionSeconds;
+setInterval(() => { if(document.visibilityState === "visible") sessionSeconds++; }, 1000);
 const PKEY = "takeoff_progress_" + moduleName;
 let done = new Set(), current = 0;
 try{ const sv = JSON.parse(localStorage.getItem(PKEY) || "{}"); done = new Set(sv.done || []); current = Math.min(sv.current || 0, TOTAL-1); }catch(e){}
@@ -207,7 +212,7 @@ function saveProg(){
   if(CONFIG.apiBase && session){
     fetch(CONFIG.apiBase + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current })
+      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current, seconds:totalSeconds() })
     }).catch(()=>{});
   }
 }
@@ -304,6 +309,7 @@ lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les");
     if(j && j.ok && j.progress){
       done = new Set(j.progress.done || []);
       current = Math.min(j.progress.current || 0, TOTAL-1);
+      baseSeconds = Number(j.progress.seconds) || 0;
       renderLessons(); renderProgress();
       document.getElementById("lessonTitle").textContent = LESSONS[current].name;
       renderLessonView();
@@ -311,6 +317,11 @@ lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les");
     }
   }catch(e){}
 })();
+
+/* persist active time even if they don't click Continue */
+setInterval(() => { if(sessionSeconds > 0 && CONFIG.apiBase && session) saveProg(); }, 20000);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") saveProg(); });
+window.addEventListener("pagehide", () => saveProg());
 
 /* ---- course-navigation cards (placeholder) ---- */
 const CARDS = [

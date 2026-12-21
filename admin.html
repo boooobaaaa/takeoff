@@ -47,10 +47,17 @@
   .ptbl .muted{ color:var(--muted); }
   .ptbl .bar{ height:5px; width:120px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:5px; }
   .ptbl .bar i{ display:block; height:100%; background:var(--accent); }
+  .ptbl .okc{ color:#1f9d6b; font-weight:600; }
+  .ptbl .duec{ color:#c0392b; font-weight:600; }
+  .staffcard{ border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:18px; }
+  .staffhd{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+  .staffhd .sub{ color:var(--muted); font-size:13px; font-weight:400; }
+  .dueInput{ height:36px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:13px; outline:none; }
+  .dueInput:focus{ border-color:var(--accent); }
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:62px 1.3fr 136px 158px 1fr auto; gap:9px; align-items:center; margin-bottom:12px; }
+  .mod{ display:grid; grid-template-columns:62px 1.6fr 150px 178px auto; gap:10px; align-items:center; margin-bottom:12px; }
   .mod input{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
   .mod input:focus{ border-color:var(--accent); }
   .thumb{ width:70px; height:42px; border-radius:6px; background:#eceef3 center/cover; cursor:pointer; border:1px dashed #c7ccd6; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:11px; overflow:hidden; }
@@ -63,6 +70,8 @@
   .field label{ font-size:14px; font-weight:600; display:block; margin-bottom:8px; }
   .field input[type=color]{ width:54px; height:40px; border:1px solid var(--line); border-radius:7px; padding:3px; }
   .field input[type=text], .field input[type=password]{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; width:320px; max-width:100%; }
+  .imgrow{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:20px; }
+  .imgcell h4{ font-size:14px; font-weight:600; margin-bottom:8px; }
   .imgbox{ width:220px; height:120px; border:1px dashed #c7ccd6; border-radius:10px; background:#f7f8fa center/cover; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:13px; cursor:pointer; overflow:hidden; }
   .imgacts{ display:flex; gap:8px; margin-top:10px; }
   .imgacts button{ border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 13px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
@@ -122,8 +131,7 @@
     <div class="wrap">
       <div class="tabs">
         <button class="on" data-t="modules">Modules</button>
-        <button data-t="design">Design &amp; Colors</button>
-        <button data-t="photos">Photos</button>
+        <button data-t="design">Design</button>
         <button data-t="progress">Staff Progress</button>
         <button data-t="publish">Publishing</button>
       </div>
@@ -133,7 +141,7 @@
           <h3>Continue Learning Modules</h3>
           <div id="mods"></div>
           <div class="acts"><button class="btn ghost" id="addMod">+ Add module</button></div>
-          <div class="hint">Each module has a type (Online Class / Curriculum) and a <strong>Category</strong> — Foundations, Airport Services, In-Flight Services, Ground Services, or Advanced. The dashboard groups modules under their category. Click a thumbnail to upload and crop an image.</div>
+          <div class="hint">Each module has a type (Online Class / Curriculum) and a <strong>Category</strong> (Foundations, Airport Services, In-Flight Services, Ground Services, Advanced). Status (Registered / In Progress / Completed / Past Due) is calculated automatically from each person's own progress. <strong>Due dates are set per person</strong> in the Staff Progress tab, not here. Click a thumbnail to upload and crop an image.</div>
         </div>
       </div>
 
@@ -150,22 +158,24 @@
           <h3>Login Copyright</h3>
           <div class="field"><label>Copyright</label><input type="text" id="tCopyright" style="width:440px;max-width:100%"></div>
         </div>
-      </div>
 
-      <div class="panel" id="p-photos">
-        <div class="hint" style="margin-bottom:16px">Click an image to adjust or crop it, use <strong>Replace</strong> to upload a new one, or <strong>Remove</strong> to clear it.</div>
-        <div class="block"><h3>Login Logo</h3><div class="imgbox" id="logoLoginBox" data-key="logoLogin">Click to upload</div><div class="imgacts" data-key="logoLogin"><button class="replace">Replace</button><button class="remove">Remove</button></div></div>
-        <div class="block"><h3>Alliance Logo</h3><div class="imgbox" id="logoAllianceBox" data-key="allianceLogo">Click to upload</div><div class="imgacts" data-key="allianceLogo"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Next to the alliance name on the login footer.</div></div>
-        <div class="block"><h3>Verification Logo</h3><div class="imgbox" id="logoVerifyBox" data-key="logoVerify">Click to upload</div><div class="imgacts" data-key="logoVerify"><button class="replace">Replace</button><button class="remove">Remove</button></div></div>
-        <div class="block"><h3>Dashboard Logo</h3><div class="imgbox" id="logoDashBox" data-key="logoDash">Click to upload</div><div class="imgacts" data-key="logoDash"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Shown in the dashboard top bar.</div></div>
-        <div class="block"><h3>Footer Logo</h3><div class="imgbox" id="logoFooterBox" data-key="logoFooter">Click to upload</div><div class="imgacts" data-key="logoFooter"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Shown in the dashboard footer.</div></div>
-        <div class="block"><h3>Login Background</h3><div class="imgbox" id="heroBox" data-key="hero">Click to upload</div><div class="imgacts" data-key="hero"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Replaces the illustration on the login page.</div></div>
+        <div class="block"><h3 style="margin-bottom:4px">Logos &amp; Images</h3>
+          <div class="hint" style="margin-bottom:16px">Click an image to adjust or crop it, use <strong>Replace</strong> to upload a new one, or <strong>Remove</strong> to clear it.</div>
+          <div class="imgrow">
+            <div class="imgcell"><h4>Login Logo</h4><div class="imgbox" id="logoLoginBox" data-key="logoLogin">Click to upload</div><div class="imgacts" data-key="logoLogin"><button class="replace">Replace</button><button class="remove">Remove</button></div></div>
+            <div class="imgcell"><h4>Alliance Logo</h4><div class="imgbox" id="logoAllianceBox" data-key="allianceLogo">Click to upload</div><div class="imgacts" data-key="allianceLogo"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Next to the alliance name on the login footer.</div></div>
+            <div class="imgcell"><h4>Verification Logo</h4><div class="imgbox" id="logoVerifyBox" data-key="logoVerify">Click to upload</div><div class="imgacts" data-key="logoVerify"><button class="replace">Replace</button><button class="remove">Remove</button></div></div>
+            <div class="imgcell"><h4>Dashboard Logo</h4><div class="imgbox" id="logoDashBox" data-key="logoDash">Click to upload</div><div class="imgacts" data-key="logoDash"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Shown in the dashboard top bar.</div></div>
+            <div class="imgcell"><h4>Footer Logo</h4><div class="imgbox" id="logoFooterBox" data-key="logoFooter">Click to upload</div><div class="imgacts" data-key="logoFooter"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Shown in the dashboard footer.</div></div>
+            <div class="imgcell"><h4>Login Background</h4><div class="imgbox" id="heroBox" data-key="hero">Click to upload</div><div class="imgacts" data-key="hero"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Replaces the illustration on the login page.</div></div>
+          </div>
+        </div>
       </div>
 
       <div class="panel" id="p-progress">
         <div class="block">
           <h3>Staff progress</h3>
-          <div class="hint" style="margin-bottom:14px">Live module completion for every staff member, pulled from Firebase. Set your <strong>Admin key</strong> in the Publishing tab first.</div>
+          <div class="hint" style="margin-bottom:14px">Live module completion for every staff member, pulled from Firebase. Each person gets their <strong>own due date</strong> per module — set them below and click <strong>Save due dates</strong> for that person. Set your <strong>Admin key</strong> in the Publishing tab first. (Staff appear here once they've logged in at least once.)</div>
           <div class="acts"><button class="btn" id="refreshProg">Refresh</button></div>
           <div id="progMsg" class="hint" style="margin-top:12px"></div>
           <div id="progTable" style="margin-top:14px;overflow:auto"></div>
@@ -235,12 +245,12 @@ fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ 
 const DEFAULTS = {
   theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"", allianceLogo:"", copyright:"© 2026 United Airlines Roblox, Inc. All rights reserved." },
   modules:[
-    { cat:"Curriculum",   track:"Foundations",        title:"Staff Conduct & Policy — 2026", status:"Required", thumb:"" },
-    { cat:"Online Class", track:"Foundations",        title:"Customer Service Essentials", status:"Required", thumb:"" },
-    { cat:"Online Class", track:"Airport Services",   title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
-    { cat:"Online Class", track:"In-Flight Services", title:"In-Flight Safety Briefing", status:"Registered", thumb:"" },
-    { cat:"Online Class", track:"Ground Services",    title:"Radio & Comms Basics", status:"Registered", thumb:"" },
-    { cat:"Curriculum",   track:"Advanced",           title:"Advanced Operations", status:"Optional", thumb:"" },
+    { cat:"Curriculum",   track:"Foundations",        title:"Staff Conduct & Policy — 2026", thumb:"" },
+    { cat:"Online Class", track:"Foundations",        title:"Customer Service Essentials", thumb:"" },
+    { cat:"Online Class", track:"Airport Services",   title:"Boarding & Gate Procedures", thumb:"" },
+    { cat:"Online Class", track:"In-Flight Services", title:"In-Flight Safety Briefing", thumb:"" },
+    { cat:"Online Class", track:"Ground Services",    title:"Radio & Comms Basics", thumb:"" },
+    { cat:"Curriculum",   track:"Advanced",           title:"Advanced Operations", thumb:"" },
   ],
 };
 let content = JSON.parse(JSON.stringify(DEFAULTS));
@@ -293,34 +303,59 @@ async function loadProgress(){
   }catch(e){ msg.textContent = "Couldn't reach the server. Check that the progress function is deployed."; }
 }
 
+function statusOf(m){
+  const total = m.total||0, doneN = (m.done||[]).length;
+  if(total>0 && doneN>=total) return "Completed";
+  if((m.current||0)>0 || doneN>0) return "In Progress";
+  return "Registered";
+}
 function renderProg(staff){
   const tbl = document.getElementById("progTable");
   if(!staff.length){ tbl.innerHTML = ""; return; }
-  let rows = "";
-  staff.forEach(s => {
-    const mods = s.modules || {};
-    const keys = Object.keys(mods).sort((a,b)=>(mods[b].updated||0)-(mods[a].updated||0));
-    const who = `${esc(s.name||"—")}<div class="sub">${esc(s.uid)}</div>`;
-    if(!keys.length){
-      rows += `<tr><td>${who}</td><td colspan="4" class="muted">No modules started</td></tr>`; return;
-    }
-    keys.forEach((k,i) => {
-      const m = mods[k], total = m.total||0, doneN = (m.done||[]).length;
+  const allMods = content.modules || [];
+  tbl.innerHTML = staff.map(s => {
+    const smods = s.modules || {};
+    const rows = allMods.map(mod => {
+      const pm = smods[mod.title] || {};
+      const total = pm.total||0, doneN = (pm.done||[]).length;
+      const st = statusOf(pm);
       const pct = total ? Math.round(doneN/total*100) : 0;
-      const when = m.updated ? new Date(m.updated).toLocaleDateString() : "—";
-      const prog = total
-        ? `${doneN}/${total} (${pct}%)<div class="bar"><i style="width:${pct}%"></i></div>`
-        : `${doneN} done`;
-      rows += `<tr>
-        <td>${i===0 ? who : ""}</td>
-        <td>${esc(k)}</td>
+      const prog = total ? `${doneN}/${total} (${pct}%)` : (st==="Registered" ? "—" : "started");
+      const overdue = pm.due && st!=="Completed" && new Date(pm.due+"T23:59:59") < new Date();
+      return `<tr>
+        <td>${esc(mod.title)}</td>
+        <td class="${st==="Completed"?'okc':''}${overdue?' duec':''}">${st}${overdue?" / Past Due":""}</td>
         <td>${prog}</td>
-        <td>${(m.current||0)+1}</td>
-        <td>${when}</td>
+        <td><input type="date" class="dueInput" data-uid="${esc(s.uid)}" data-title="${esc(mod.title)}" value="${pm.due||''}"></td>
       </tr>`;
+    }).join("");
+    return `<div class="staffcard">
+      <div class="staffhd"><div><strong>${esc(s.name||"—")}</strong> <span class="sub">${esc(s.uid)}</span></div>
+        <button class="btn saveDue" data-uid="${esc(s.uid)}">Save due dates</button></div>
+      <table class="ptbl"><thead><tr><th>Module</th><th>Status</th><th>Progress</th><th>Due date</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }).join("");
+}
+
+/* save per-person due dates */
+document.getElementById("progTable").addEventListener("click", e => {
+  const btn = e.target.closest(".saveDue"); if(btn) saveDue(btn);
+});
+async function saveDue(btn){
+  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
+  if(!key){ return; }
+  const uid = btn.dataset.uid, dues = {};
+  document.querySelectorAll('.dueInput[data-uid="'+CSS.escape(uid)+'"]').forEach(inp => { dues[inp.dataset.title] = inp.value; });
+  const old = btn.textContent; btn.textContent = "Saving…"; btn.disabled = true;
+  try{
+    const r = await fetch(API_BASE + "/progress", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"setdue", adminKey:key, uid, dues })
     });
-  });
-  tbl.innerHTML = `<table class="ptbl"><thead><tr><th>Staff</th><th>Module</th><th>Completed</th><th>On lesson</th><th>Updated</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const j = await r.json();
+    btn.textContent = j.ok ? "Saved ✓" : (j.error==="unauthorized" ? "Key rejected" : "Failed");
+  }catch(e){ btn.textContent = "Failed"; }
+  setTimeout(()=>{ btn.textContent = old; btn.disabled = false; }, 1600);
 }
 
 /* ---------- cropper ---------- */
@@ -377,11 +412,12 @@ function renderMods(){
       <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
       ${ddHTML(i, "cat", CATS, m.cat)}
       ${ddHTML(i, "track", TRACKS, TRACKS.includes(m.track) ? m.track : TRACKS[0])}
-      <input value="${(m.status||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="status" placeholder="Status">
       <button class="del" data-i="${i}">×</button>
     </div>`).join("");
 }
-mods.addEventListener("input", e => { const t=e.target; if(t.dataset.k) content.modules[t.dataset.i][t.dataset.k]=t.value; });
+function onModField(e){ const t=e.target; if(t.dataset.k) content.modules[t.dataset.i][t.dataset.k]=t.value; }
+mods.addEventListener("input", onModField);
+mods.addEventListener("change", onModField);
 mods.addEventListener("click", e => {
   const t=e.target;
   if(t.classList.contains("del")){ content.modules.splice(t.dataset.i,1); renderMods(); return; }
@@ -391,7 +427,7 @@ mods.addEventListener("click", e => {
   if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i][dd.dataset.field]=t.dataset.v; renderMods(); return; }
 });
 document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); });
-document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",status:"Registered",thumb:""}); renderMods(); });
+document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",thumb:""}); renderMods(); });
 
 /* ---------- design + photos ---------- */
 function setBox(id,val){ const b=document.getElementById(id); if(!b)return; b.style.backgroundImage=val?`url('${val}')`:""; b.textContent=val?"":"Click to upload"; }
@@ -419,8 +455,8 @@ function editImage(key){ const cur=content.theme[key]; const done=url=>{ content
   cur ? openCropper(cur, IMG_OPTS[key], done) : pickImage(IMG_OPTS[key], done); }
 function replaceImage(key){ pickImage(IMG_OPTS[key], url=>{ content.theme[key]=url; hydrate(); }); }
 function removeImage(key){ content.theme[key]=""; hydrate(); }
-document.querySelectorAll("#p-photos .imgbox[data-key]").forEach(b => b.addEventListener("click", ()=> editImage(b.dataset.key)));
-document.getElementById("p-photos").addEventListener("click", e => {
+document.querySelectorAll("#p-design .imgbox[data-key]").forEach(b => b.addEventListener("click", ()=> editImage(b.dataset.key)));
+document.getElementById("p-design").addEventListener("click", e => {
   const a=e.target.closest(".imgacts"); if(!a) return;
   if(e.target.classList.contains("replace")) replaceImage(a.dataset.key);
   if(e.target.classList.contains("remove")) removeImage(a.dataset.key);

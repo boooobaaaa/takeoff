@@ -170,11 +170,36 @@ Deno.serve(async (req) => {
     return json({ ok: true, staff });
   }
 
-  // ----- staff: get / save own progress (needs a valid session) -----
+  // ----- admin: set per-person due dates for one staff member -----
+  if (body.action === "setdue") {
+    if (!ADMIN_KEY || body.adminKey !== ADMIN_KEY) return json({ ok: false, error: "unauthorized" }, 401);
+    const uid = String(body.uid || "");
+    if (!uid) return json({ ok: false, error: "uid required" }, 400);
+    const dues = (body.dues && typeof body.dues === "object") ? body.dues : {};
+    const data = await readDoc(uid, at);
+    const mods = (data.modules || {}) as Record<string, any>;
+    for (const [title, due] of Object.entries(dues)) {
+      const key = String(title).slice(0, 200);
+      const prev = mods[key] || { done: [], current: 0, total: 0 };
+      prev.due = String(due || "").slice(0, 20);   // "" clears it
+      mods[key] = prev;
+    }
+    data.modules = mods;
+    await writeDoc(uid, at, data);
+    return json({ ok: true });
+  }
+
+  // ----- staff: own progress (needs a valid session) -----
   const sess = await verifySession(body.session || "");
   if (!sess) return json({ ok: false, error: "unauthorized" }, 401);
-
   const uid = sess.uid;
+
+  // whole module map for this person (dashboard uses it for status/transcript/hours)
+  if (body.action === "mine") {
+    const data = await readDoc(uid, at);
+    return json({ ok: true, modules: (data.modules || {}) });
+  }
+
   const mod = String(body.module || "").slice(0, 200);
   if (!mod) return json({ ok: false, error: "module required" }, 400);
 
@@ -182,17 +207,21 @@ Deno.serve(async (req) => {
     const data = await readDoc(uid, at);
     const mods = (data.modules || {}) as Record<string, any>;
     const p = mods[mod] || null;
-    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0 } : null });
+    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0, seconds: p.seconds || 0 } : null });
   }
 
   if (body.action === "save") {
     const data = await readDoc(uid, at);
     if (body.name) data.name = String(body.name).slice(0, 80);
     const mods = (data.modules || {}) as Record<string, any>;
+    const prev = mods[mod] || {};
+    const started = prev.started || Date.now();
     mods[mod] = {
       done: Array.isArray(body.done) ? body.done.slice(0, 500) : [],
       current: Number(body.current) || 0,
       total: Number(body.total) || 0,
+      seconds: Math.max(Number(body.seconds) || 0, Number(prev.seconds) || 0),
+      started,
       updated: Date.now(),
     };
     data.modules = mods;
