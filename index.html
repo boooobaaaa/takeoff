@@ -150,7 +150,7 @@
   .hero-accent{ position:absolute; left:0; right:0; bottom:0; height:10px;
     background:linear-gradient(90deg,var(--accent-bar) 0 62%,#1d8fe0 62% 80%,#bfe4ff 80% 100%); }
   .bottom-strip{ position:absolute; left:0; right:0; bottom:0; height:9px; z-index:6;
-    background:linear-gradient(90deg, #2522c9 0 33.5%, #2f6df0 33.5% 54%, #1d8fe0 54% 67%, #bfe4ff 67% 100%); }
+    background:linear-gradient(90deg, #1414d3 0 54%, #276ff2 54% 85%, #a4ecfd 85% 100%); }
 
   /* top accent strip (peach in the timeout reference, blue otherwise) */
   body.expired .stage::before{
@@ -221,21 +221,12 @@
       <!-- FOOTER -->
       <div class="foot">
         <div class="alliance">
-          <span class="star" aria-hidden="true">
-            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="#d7d7d7">
-              <g>
-                <path d="M24 4 l3 7 -3 -1 -3 1z"/>
-                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(72 24 24)"/>
-                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(144 24 24)"/>
-                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(216 24 24)"/>
-                <path d="M41 16 l-6 4 2 -2 -1 -3z" transform="rotate(288 24 24)"/>
-              </g>
-            </svg>
-          </span>
-          <span class="label">VIRTUAL ALLIANCE</span>
+          <span class="star" aria-hidden="true"></span>
+          <span class="label"></span>
         </div>
         <div class="copyright">© 2026 Your Group Name. For virtual training use only.</div>
       </div>
+      <div class="bottom-strip"></div>
     </section>
 
     <!-- ============== RIGHT HERO ============== -->
@@ -255,7 +246,6 @@
         </svg>
       </div>
     </aside>
-    <div class="bottom-strip"></div>
   </div>
 
 <script>
@@ -322,8 +312,8 @@ if (CONFIG.heroImage){
       if (hero){ hero.style.background = `url('${d.theme.hero}') center/cover no-repeat`;
         hero.querySelectorAll(".land,.plane,.sea").forEach(el => el.style.display = "none"); }
     }
-    if (d.theme.allianceName){ const l=document.querySelector(".alliance .label"); if(l) l.textContent=d.theme.allianceName; }
-    if (d.theme.allianceLogo){ const s=document.querySelector(".alliance .star"); if(s) s.innerHTML=`<img src="${d.theme.allianceLogo}" alt="" style="height:34px;width:auto;display:block;">`; }
+    const al=document.querySelector(".alliance .label"); if(al) al.textContent=d.theme.allianceName||"";
+    const as=document.querySelector(".alliance .star"); if(as) as.innerHTML=d.theme.allianceLogo?`<img src="${d.theme.allianceLogo}" alt="" style="height:34px;width:auto;display:block;">`:"";
     if (d.theme.copyright){ const c=document.querySelector(".copyright"); if(c) c.textContent=d.theme.copyright; }
   }
   const prev = new URLSearchParams(location.search).get("preview");

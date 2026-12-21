@@ -77,6 +77,8 @@
   .cropctrls button{ border:1px solid var(--line); background:#fff; border-radius:7px; padding:8px 12px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; color:var(--ink); }
   .cropctrls .ar.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
   .cropctrls .sp{ flex:1; }
+  .cropctrls .zl{ font-size:13px; font-weight:600; color:var(--muted); }
+  .cropctrls input[type=range]{ width:150px; accent-color:var(--accent); }
   .cropctrls .primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
 </style>
 </head>
@@ -176,8 +178,8 @@
     <div class="cropbox">
       <div class="cropstage"><img id="cropImg"></div>
       <div class="cropctrls">
-        <button data-a="zoomin">Zoom +</button>
-        <button data-a="zoomout">Zoom −</button>
+        <span class="zl">Zoom</span>
+        <input type="range" id="zoomSlider" min="0" max="2" step="0.01" value="0">
         <button data-a="rotate">Rotate</button>
         <button class="ar on" data-ar="NaN">Free</button>
         <button class="ar" data-ar="1">1:1</button>
@@ -202,7 +204,7 @@ async function sha256(s){
 fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ if(s&&s.pwHash) pwHash=s.pwHash; }).catch(()=>{});
 
 const DEFAULTS = {
-  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"Virtual Alliance", allianceLogo:"", copyright:"© 2026 Your Group Name. For virtual training use only." },
+  theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"", allianceLogo:"", copyright:"© 2026 Your Group Name. For virtual training use only." },
   modules:[
     { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
     { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", thumb:"" },
@@ -240,7 +242,11 @@ function openCropper(file, opts, done){
   const url=URL.createObjectURL(file);
   cropImg.src=url; cropm.classList.add("open");
   if(cropper) cropper.destroy();
-  cropper=new Cropper(cropImg,{ viewMode:1, autoCropArea:1, background:false, aspectRatio:opts.aspect });
+  cropper=new Cropper(cropImg,{ viewMode:1, autoCropArea:1, background:false, aspectRatio:opts.aspect,
+    ready(){ const d=cropper.getImageData(); const base=d.width/d.naturalWidth; const zs=document.getElementById("zoomSlider");
+      zs.min=(base*0.4).toFixed(4); zs.max=(base*5).toFixed(4); zs.step=(base*0.01).toFixed(5); zs.value=base.toFixed(4); },
+    zoom(e){ document.getElementById("zoomSlider").value=e.detail.ratio; }
+  });
   document.querySelectorAll(".cropctrls .ar").forEach(b=>b.classList.toggle("on", b.dataset.ar===String(opts.aspect)||(isNaN(opts.aspect)&&b.dataset.ar==="NaN")));
 }
 document.querySelectorAll(".cropctrls [data-a]").forEach(b => b.addEventListener("click", () => {
@@ -260,6 +266,7 @@ document.querySelectorAll(".cropctrls .ar").forEach(b => b.addEventListener("cli
   document.querySelectorAll(".cropctrls .ar").forEach(x=>x.classList.remove("on")); b.classList.add("on");
   cropper.setAspectRatio(b.dataset.ar==="NaN"?NaN:parseFloat(b.dataset.ar));
 }));
+document.getElementById("zoomSlider").addEventListener("input", function(){ if(cropper) cropper.zoomTo(parseFloat(this.value)); });
 function pickImage(opts, done){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>i.files[0]&&openCropper(i.files[0],opts,done); i.click(); }
 
 /* ---------- modules ---------- */
@@ -299,7 +306,7 @@ function hydrate(){
   setBox("logoFooterBox", content.theme.logoFooter);
   setBox("logoAllianceBox", content.theme.allianceLogo);
   setBox("heroBox", content.theme.hero);
-  tAlliance.value = content.theme.allianceName || "Virtual Alliance";
+  tAlliance.value = content.theme.allianceName || "";
   tCopyright.value = content.theme.copyright || "";
   renderMods();
 }
