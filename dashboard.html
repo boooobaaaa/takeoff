@@ -133,6 +133,14 @@
   .course .foot .more{ color:var(--muted); letter-spacing:2px; font-weight:700; }
   .course .foot .launch{ color:var(--accent); font-weight:700; font-size:14px; }
   .dots{ display:flex; gap:7px; justify-content:center; margin-top:18px; }
+  /* category sections */
+  .track-sec{ margin-bottom:34px; }
+  .track-head{ display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-top:4px; }
+  .track-head h2{ font-size:20px; font-weight:700; }
+  .track-tag{ font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#fff; background:var(--accent); padding:4px 10px; border-radius:999px; }
+  .cat-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; }
+  .cat-grid .course{ flex:none; }
+  .empty-note{ color:var(--muted); font-size:15px; padding:20px 0; }
   .dots span{ width:8px; height:8px; border-radius:50%; background:#cfd4dc; }
   .dots span.on{ background:var(--accent); }
 
@@ -239,12 +247,7 @@
 
     <!-- main column -->
     <main class="learn">
-      <div class="learn-head">
-        <h2>Continue Learning</h2>
-        <div class="nav"><button id="prev">‹</button><button id="next">›</button></div>
-      </div>
-      <div class="rail" id="rail"></div>
-      <div class="dots"><span class="on"></span><span></span><span></span></div>
+      <div id="tracks"></div>
     </main>
   </div>
 
@@ -291,27 +294,42 @@ document.getElementById("logout").addEventListener("click", e => {
 
 /* ---- modules + theme: live from the admin console, with fallback ---- */
 const GRAD = [["#3b6fd4","#5b8ef0"],["#1f9d7a","#43c79e"],["#b4632b","#e08a45"],["#5b2d9c","#8655c9"],["#2b6b8f","#48a0c9"]];
-let courses = [
-  { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered" },
-  { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due" },
-  { cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered / Past Due" },
-  { cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"In Progress / Past Due" },
-  { cat:"Online Class", title:"Radio & Comms Basics", status:"Registered" },
+const TRACKS = [
+  { key:"Foundations", required:true },
+  { key:"Airport Services" },
+  { key:"In-Flight Services" },
+  { key:"Ground Services" },
+  { key:"Advanced" },
 ];
-const rail = document.getElementById("rail");
-const dotsWrap = document.querySelector(".dots");
+let courses = [
+  { track:"Foundations",        cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"Required" },
+  { track:"Foundations",        cat:"Online Class", title:"Customer Service Essentials", status:"Required" },
+  { track:"Airport Services",   cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered" },
+  { track:"In-Flight Services", cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered" },
+  { track:"Ground Services",    cat:"Online Class", title:"Radio & Comms Basics", status:"Registered" },
+  { track:"Advanced",           cat:"Curriculum",   title:"Advanced Operations", status:"Optional" },
+];
+const tracksHost = document.getElementById("tracks");
+function trackOf(c){ return TRACKS.some(t => t.key === c.track) ? c.track : TRACKS[0].key; }
 
+function cardHTML(c, gi){
+  const g = GRAD[gi % GRAD.length];
+  const bg = c.thumb ? `background:url('${c.thumb}') center/cover no-repeat` : `background:linear-gradient(135deg,${g[0]},${g[1]})`;
+  return `<div class="course"><div class="thumb" style="${bg}"></div><div class="body">
+    <div class="cat">${c.cat||''}</div><div class="title">${c.title||''}</div>
+    <div class="status">${c.status||''}</div>
+    <div class="foot"><span class="more">•••</span><a class="launch" href="course.html?m=${encodeURIComponent(c.title||'')}">${c.cat==="Curriculum"?"Open":"Launch"}</a></div></div></div>`;
+}
 function renderCourses(){
-  rail.innerHTML = courses.map((c,i) => {
-    const g = GRAD[i % GRAD.length];
-    const bg = c.thumb ? `background:url('${c.thumb}') center/cover no-repeat` : `background:linear-gradient(135deg,${g[0]},${g[1]})`;
-    return `<div class="course"><div class="thumb" style="${bg}"></div><div class="body">
-      <div class="cat">${c.cat||''}</div><div class="title">${c.title||''}</div>
-      <div class="status">${c.status||''}</div>
-      <div class="foot"><span class="more">•••</span><a class="launch" href="course.html?m=${encodeURIComponent(c.title||'')}">${c.cat==="Curriculum"?"Open":"Launch"}</a></div></div></div>`;
+  let gi = 0;
+  const html = TRACKS.map(t => {
+    const items = courses.filter(c => trackOf(c) === t.key);
+    if(!items.length) return "";
+    const cards = items.map(c => cardHTML(c, gi++)).join("");
+    const tag = t.required ? `<span class="track-tag">Required for everyone</span>` : "";
+    return `<section class="track-sec"><div class="track-head"><h2>${t.key}</h2>${tag}</div><div class="cat-grid">${cards}</div></section>`;
   }).join("");
-  const pages = Math.max(1, Math.ceil(courses.length / 4));
-  dotsWrap.innerHTML = Array.from({length:pages}, (_,i) => `<span class="${i===0?'on':''}"></span>`).join("");
+  tracksHost.innerHTML = html || `<div class="empty-note">No modules yet.</div>`;
 }
 renderCourses();
 
@@ -341,14 +359,6 @@ loadContent(d => {
 /* back to top */
 document.getElementById("totop").addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
-/* ---- carousel: exactly 4 per page, arrows page through ---- */
-function pageStep(){ const c = rail.querySelector(".course"); return c ? (c.getBoundingClientRect().width + 16) * 4 : rail.clientWidth; }
-document.getElementById("next").addEventListener("click", () => rail.scrollBy({left:pageStep(), behavior:"smooth"}));
-document.getElementById("prev").addEventListener("click", () => rail.scrollBy({left:-pageStep(), behavior:"smooth"}));
-rail.addEventListener("scroll", () => {
-  const p = Math.round(rail.scrollLeft / (pageStep() || 1));
-  dotsWrap.querySelectorAll("span").forEach((s,i) => s.classList.toggle("on", i === p));
-});
 </script>
 </body>
 </html>

@@ -50,7 +50,7 @@
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:70px 1.5fr 150px 1.2fr auto; gap:10px; align-items:center; margin-bottom:12px; }
+  .mod{ display:grid; grid-template-columns:62px 1.3fr 136px 158px 1fr auto; gap:9px; align-items:center; margin-bottom:12px; }
   .mod input{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
   .mod input:focus{ border-color:var(--accent); }
   .thumb{ width:70px; height:42px; border-radius:6px; background:#eceef3 center/cover; cursor:pointer; border:1px dashed #c7ccd6; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:11px; overflow:hidden; }
@@ -133,7 +133,7 @@
           <h3>Continue Learning Modules</h3>
           <div id="mods"></div>
           <div class="acts"><button class="btn ghost" id="addMod">+ Add module</button></div>
-          <div class="hint">Click a thumbnail to upload and crop an image. 4 modules show per dashboard page.</div>
+          <div class="hint">Each module has a type (Online Class / Curriculum) and a <strong>Category</strong> — Foundations, Airport Services, In-Flight Services, Ground Services, or Advanced. The dashboard groups modules under their category. Click a thumbnail to upload and crop an image.</div>
         </div>
       </div>
 
@@ -235,10 +235,12 @@ fetch("security.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{ 
 const DEFAULTS = {
   theme:{ accent:"#5b2d9c", dashBar:"#4a2a8f", verifyBar:"#1961e8", logoLogin:"", logoVerify:"", logoDash:"", logoFooter:"", hero:"", allianceName:"", allianceLogo:"", copyright:"© 2026 United Airlines Roblox, Inc. All rights reserved." },
   modules:[
-    { cat:"Online Class", title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
-    { cat:"Online Class", title:"Customer Service Essentials", status:"Registered / Past Due", thumb:"" },
-    { cat:"Online Class", title:"In-Flight Safety Briefing", status:"Registered / Past Due", thumb:"" },
-    { cat:"Curriculum",   title:"Staff Conduct & Policy — 2026", status:"In Progress / Past Due", thumb:"" },
+    { cat:"Curriculum",   track:"Foundations",        title:"Staff Conduct & Policy — 2026", status:"Required", thumb:"" },
+    { cat:"Online Class", track:"Foundations",        title:"Customer Service Essentials", status:"Required", thumb:"" },
+    { cat:"Online Class", track:"Airport Services",   title:"Boarding & Gate Procedures", status:"Registered", thumb:"" },
+    { cat:"Online Class", track:"In-Flight Services", title:"In-Flight Safety Briefing", status:"Registered", thumb:"" },
+    { cat:"Online Class", track:"Ground Services",    title:"Radio & Comms Basics", status:"Registered", thumb:"" },
+    { cat:"Curriculum",   track:"Advanced",           title:"Advanced Operations", status:"Optional", thumb:"" },
   ],
 };
 let content = JSON.parse(JSON.stringify(DEFAULTS));
@@ -361,15 +363,20 @@ function pickImage(opts, done){ const i=document.createElement("input"); i.type=
 /* ---------- modules ---------- */
 const mods = document.getElementById("mods");
 const CATS = ["Online Class","Curriculum"];
+const TRACKS = ["Foundations","Airport Services","In-Flight Services","Ground Services","Advanced"];
+function ddHTML(i, field, options, value){
+  return `<div class="dd" data-i="${i}" data-field="${field}">
+    <div class="dd-sel">${value || options[0]}</div>
+    <div class="dd-list">${options.map(o=>`<div class="dd-opt" data-v="${o}">${o}</div>`).join("")}</div>
+  </div>`;
+}
 function renderMods(){
   mods.innerHTML = content.modules.map((m,i)=>`
     <div class="mod">
       <div class="thumb" data-i="${i}" style="${m.thumb?`background-image:url('${m.thumb}')`:''}">${m.thumb?'':'+ img'}</div>
       <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
-      <div class="dd" data-i="${i}">
-        <div class="dd-sel">${m.cat||CATS[0]}</div>
-        <div class="dd-list">${CATS.map(c=>`<div class="dd-opt" data-v="${c}">${c}</div>`).join("")}</div>
-      </div>
+      ${ddHTML(i, "cat", CATS, m.cat)}
+      ${ddHTML(i, "track", TRACKS, TRACKS.includes(m.track) ? m.track : TRACKS[0])}
       <input value="${(m.status||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="status" placeholder="Status">
       <button class="del" data-i="${i}">×</button>
     </div>`).join("");
@@ -380,11 +387,11 @@ mods.addEventListener("click", e => {
   if(t.classList.contains("del")){ content.modules.splice(t.dataset.i,1); renderMods(); return; }
   if(t.classList.contains("thumb")){ const i=t.dataset.i; const cur=content.modules[i].thumb; const done=url=>{ content.modules[i].thumb=url; renderMods(); };
     cur ? openCropper(cur,{aspect:1.9,maxW:700},done) : pickImage({aspect:1.9,maxW:700},done); return; }
-  if(t.classList.contains("dd-sel")){ t.parentElement.classList.toggle("open"); return; }
-  if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i].cat=t.dataset.v; renderMods(); return; }
+  if(t.classList.contains("dd-sel")){ const dd=t.parentElement; const open=dd.classList.contains("open"); document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); if(!open) dd.classList.add("open"); return; }
+  if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i][dd.dataset.field]=t.dataset.v; renderMods(); return; }
 });
 document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); });
-document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",title:"New module",status:"Registered",thumb:""}); renderMods(); });
+document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",status:"Registered",thumb:""}); renderMods(); });
 
 /* ---------- design + photos ---------- */
 function setBox(id,val){ const b=document.getElementById(id); if(!b)return; b.style.backgroundImage=val?`url('${val}')`:""; b.textContent=val?"":"Click to upload"; }
