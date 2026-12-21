@@ -19,8 +19,6 @@
   body{ font-family:"Noto Sans",Arial,sans-serif; font-weight:400; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
   /* Sidebar = Lato */
   .side{ font-family:"Lato",Arial,sans-serif; }
-  /* Buttons = Lato */
-  .top .exit, .top .dots, .card .start, .continue{ font-family:"Lato",Arial,sans-serif; }
 
   /* top bar */
   .top{ height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 18px 0 22px; border-bottom:1px solid var(--line); }
@@ -85,6 +83,19 @@
   .obj .box{ width:26px; height:26px; border:2px solid #9aa2b1; border-radius:5px; flex:0 0 auto; margin-top:1px; }
   .obj .tx{ font-size:16px; line-height:1.4; }
   .continue{ width:100%; margin-top:26px; background:var(--blue); color:#fff; border:none; border-radius:4px; padding:20px; font-family:inherit; font-weight:700; font-size:16px; letter-spacing:.5px; cursor:pointer; }
+
+  /* Buttons = Lato (placed last to win the cascade) */
+  .top .exit, .top .dots, .card .start, .continue, .modal-ok{ font-family:"Lato",Arial,sans-serif; }
+
+  /* custom popup */
+  .modal{ display:none; position:fixed; inset:0; background:rgba(15,20,40,.5); z-index:200; align-items:center; justify-content:center; padding:24px; }
+  .modal.open{ display:flex; }
+  .modal-card{ background:#fff; border-radius:14px; max-width:420px; width:100%; padding:28px 28px 22px; box-shadow:0 24px 60px rgba(0,0,0,.32); }
+  .modal-card .mt{ font-size:17px; font-weight:600; margin-bottom:10px; }
+  .modal-card p{ font-size:15px; line-height:1.55; color:#3a414d; margin-bottom:22px; }
+  .modal-acts{ display:flex; justify-content:flex-end; }
+  .modal-ok{ background:var(--blue); color:#fff; border:none; border-radius:999px; padding:12px 30px; font-weight:700; font-size:14px; letter-spacing:.3px; cursor:pointer; }
+  .modal-ok:hover{ filter:brightness(1.08); }
 </style>
 </head>
 <body>
@@ -137,6 +148,13 @@
         <button class="continue" id="continue">CONTINUE</button>
       </div>
     </main>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <p id="modalText"></p>
+      <div class="modal-acts"><button class="modal-ok" id="modalOk">OK</button></div>
+    </div>
   </div>
 
 <script>
@@ -205,7 +223,11 @@ document.getElementById("exit").addEventListener("click", ()=> location.href="da
 const side = document.getElementById("side");
 document.getElementById("collapse").addEventListener("click", ()=> side.classList.toggle("collapsed"));
 document.getElementById("menu2").addEventListener("click", ()=> side.classList.toggle("collapsed"));
-document.getElementById("continue").addEventListener("click", ()=> alert("Lesson content comes next — we can build out each lesson's pages from here."));
+const modal = document.getElementById("modal");
+function showModal(msg){ document.getElementById("modalText").textContent = msg; modal.classList.add("open"); }
+document.getElementById("modalOk").addEventListener("click", ()=> modal.classList.remove("open"));
+modal.addEventListener("click", e => { if(e.target === modal) modal.classList.remove("open"); });
+document.getElementById("continue").addEventListener("click", ()=> showModal("Lesson content comes next — we can build out each lesson's pages from here."));
 </script>
 </body>
 </html>
