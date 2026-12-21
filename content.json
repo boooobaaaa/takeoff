@@ -14,22 +14,25 @@
   },
   "modules": [
     {
-      "cat": "Online Class",
-      "title": "Boarding & Gate Procedures",
+      "cat": "Curriculum",
+      "title": "The Basics of United Airlines",
       "status": "Registered",
-      "thumb": ""
+      "thumb": "",
+      "lessons": []
     },
     {
-      "cat": "Online Class",
-      "title": "Customer Service Essentials",
+      "cat": "Curriculum",
+      "title": "The Basics at the Airport ",
       "status": "Registered / Past Due",
-      "thumb": ""
+      "thumb": "",
+      "track": "Foundations"
     },
     {
-      "cat": "Online Class",
-      "title": "In-Flight Safety Briefing",
+      "cat": "Curriculum",
+      "title": "GS Track I",
       "status": "Registered / Past Due",
-      "thumb": ""
+      "thumb": "",
+      "track": "Ground Services"
     },
     {
       "cat": "Curriculum",
@@ -38,10 +41,25 @@
       "thumb": ""
     },
     {
-      "cat": "Online Class",
-      "title": "Radio & Comms Basics",
+      "cat": "Curriculum",
+      "title": "Advancing at United",
       "status": "Registered",
-      "thumb": ""
+      "thumb": "",
+      "track": "Advanced"
+    },
+    {
+      "cat": "Curriculum",
+      "track": "In-Flight Services",
+      "title": "IFS Track I",
+      "thumb": "",
+      "lessons": []
+    },
+    {
+      "cat": "Online Class",
+      "track": "Airport Services",
+      "title": "FD Track I",
+      "thumb": "",
+      "lessons": []
     }
   ]
 }
