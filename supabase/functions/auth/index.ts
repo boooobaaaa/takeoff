@@ -121,7 +121,8 @@ async function handleCallback(req: Request): Promise<Response> {
   if (!sub || sub !== String(data.id)) return go("/index.html?error=mismatch");
 
   const sp = b64urlStr(JSON.stringify({
-    uid: sub, un: data.u, exp: Date.now() + 1000 * 60 * 60 * 8,
+    uid: sub, un: data.u, nick: info.name || info.nickname || data.u,
+    exp: Date.now() + 1000 * 60 * 60 * 8,
   }));
   const session = `${sp}.${await hmac(sp)}`;
   return go(`/dashboard.html#session=${session}`);

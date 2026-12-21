@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Takeoff — Learning</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
 <style>
   @font-face{ font-family:"Neue Plak"; font-weight:300; src:url("assets/fonts/NeuePlak-Light.woff2") format("woff2"); font-display:swap; }
   @font-face{ font-family:"Neue Plak"; font-weight:400; src:url("assets/fonts/NeuePlak-Regular.woff2") format("woff2"); font-display:swap; }
@@ -70,10 +72,10 @@
   .hero-top a{ color:#39506a; font-weight:600; font-size:15px; display:flex; align-items:center; gap:7px; }
   .hero-top svg{ width:17px; height:17px; }
 
-  .tiles{ display:flex; gap:4px; width:270px; margin:6px auto 0; }
-  .tile{ flex:1; background:var(--tile); color:#fff; border-radius:4px 4px 0 0; overflow:hidden; cursor:pointer; }
+  .tiles{ display:flex; gap:4px; width:270px; margin:6px 0 0; }
+  .tile{ flex:1; background:var(--tile); color:#fff; border-radius:0; overflow:hidden; cursor:pointer; }
   .tile .label{ padding:18px 16px 26px; font-size:20px; font-weight:600; line-height:1.15; min-height:92px; }
-  .tile .strip{ height:34px; background:var(--tile-strip); display:flex; align-items:center; justify-content:center; }
+  .tile .strip{ height:40px; background:linear-gradient(to bottom,#a5ebff 0 20%,#2873f5 20% 60%,#1414d2 60% 100%); display:flex; align-items:center; justify-content:center; }
   .tile .strip svg{ width:18px; height:18px; color:#fff; }
 
   .greet{ text-align:center; margin-top:46px; }
@@ -89,7 +91,8 @@
   .content{ max-width:1180px; margin:0 auto; padding:0 26px 60px; position:relative; z-index:5;
     display:grid; grid-template-columns:330px 1fr; gap:26px; margin-top:-80px; }
 
-  .card{ background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .card{ background:var(--card); border-radius:0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .content > aside{ margin-top:-42px; }
   .profile{ padding:26px; }
   .profile .head{ display:flex; align-items:center; gap:20px; padding-bottom:22px; border-bottom:1px solid var(--line); }
   .avatar{ width:74px; height:74px; border-radius:50%; background:#eef0f4; display:flex; align-items:center; justify-content:center; }
@@ -210,6 +213,7 @@
         </div>
         <div class="sect" style="border-top:none; padding-left:0; padding-right:0;">
           <div class="row"><h3>Your Subjects</h3><a class="add" href="#">Add</a></div>
+          <p style="font-size:14px; color:var(--muted); line-height:1.5; margin-top:2px;">You don't have any subjects yet. Add a few to get better recommendations.</p>
         </div>
         <div class="sect" style="padding-left:0; padding-right:0;">
           <h3 style="margin-bottom:16px;">Your Playlists</h3>
@@ -271,7 +275,8 @@ if (CONFIG.apiBase && !session){ location.replace(CONFIG.loginUrl); }
 let who = "";
 try{
   const p = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/");
-  who = JSON.parse(atob(p + "=".repeat((4 - p.length%4)%4))).un || "";
+  const dd = JSON.parse(atob(p + "=".repeat((4 - p.length%4)%4)));
+  who = dd.nick || dd.un || "";
 }catch(e){}
 document.getElementById("greeting").textContent =
   (who ? "Hi " + who + "! " : "") + "What would you like to learn today?";
