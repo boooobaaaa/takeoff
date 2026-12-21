@@ -29,23 +29,16 @@
     },
     {
       "cat": "Curriculum",
-      "title": "GS Track I",
-      "status": "Registered / Past Due",
-      "thumb": "",
-      "track": "Ground Services"
-    },
-    {
-      "cat": "Curriculum",
       "title": "Staff Conduct & Policy — 2026",
       "status": "In Progress / Past Due",
       "thumb": ""
     },
     {
       "cat": "Curriculum",
-      "title": "Advancing at United",
-      "status": "Registered",
+      "title": "GS Track I",
+      "status": "Registered / Past Due",
       "thumb": "",
-      "track": "Advanced"
+      "track": "Ground Services"
     },
     {
       "cat": "Curriculum",
@@ -60,6 +53,13 @@
       "title": "FD Track I",
       "thumb": "",
       "lessons": []
+    },
+    {
+      "cat": "Curriculum",
+      "title": "Advancing at United",
+      "status": "Registered",
+      "thumb": "",
+      "track": "Advanced"
     }
   ]
 }
