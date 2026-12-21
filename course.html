@@ -18,13 +18,14 @@
   body{ font-family:"Neue Plak",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
 
   /* top bar */
-  .top{ height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; border-bottom:1px solid var(--line); }
+  .top{ height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 18px 0 22px; border-bottom:1px solid var(--line); }
   .top .t{ display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; }
   .top .t .i{ width:18px; height:18px; color:var(--blue2); }
-  .top .r{ display:flex; align-items:center; gap:14px; }
+  .top .r{ display:flex; align-items:center; gap:16px; }
   .top .icn{ width:20px; height:20px; color:var(--ink); cursor:pointer; }
+  .btngroup{ display:flex; align-items:center; gap:5px; }
   .top .exit{ background:var(--exit); color:#fff; border:none; border-radius:8px; padding:9px 16px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
-  .top .dots{ color:var(--muted); font-weight:700; letter-spacing:2px; cursor:pointer; }
+  .top .dots{ background:var(--exit); color:#fff; border:none; border-radius:8px; padding:9px 12px; font-family:inherit; font-weight:700; letter-spacing:2px; font-size:14px; line-height:1; cursor:pointer; }
 
   .body{ display:flex; height:calc(100vh - 52px); }
 
@@ -88,8 +89,10 @@
     </div>
     <div class="r">
       <svg class="icn" id="collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v16M4 9l5-5M4 15l5 5"/></svg>
-      <button class="exit" id="exit">Exit Course</button>
-      <span class="dots">•••</span>
+      <div class="btngroup">
+        <button class="exit" id="exit">Exit Course</button>
+        <button class="dots" id="dots">•••</button>
+      </div>
     </div>
   </header>
 
