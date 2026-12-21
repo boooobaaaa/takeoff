@@ -183,7 +183,7 @@
       <div class="cropstage"><img id="cropImg"></div>
       <div class="cropctrls">
         <span class="zl">Zoom</span>
-        <input type="range" id="zoomSlider" min="0" max="2" step="0.01" value="0">
+        <input type="range" id="zoomSlider" min="0" max="100" step="0.5" value="50">
         <button data-a="rotate">Rotate</button>
         <button class="ar on" data-ar="NaN">Free</button>
         <button class="ar" data-ar="1">1:1</button>
@@ -241,15 +241,18 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
 
 /* ---------- cropper ---------- */
 let cropper=null, cropDone=null, cropOpts={};
+let fitRatio=1; const ZB=16;              // left end = 1/16 of fit (far out), right end = 16x
+function zMul(v){ return Math.pow(ZB,(v-50)/50); }
+function zVal(r){ return Math.max(0, Math.min(100, 50 + 50*Math.log(r/fitRatio)/Math.log(ZB))); }
 function openCropper(source, opts, done){
   cropDone=done; cropOpts=opts||{};
   const url = (typeof source === "string") ? source : URL.createObjectURL(source);
   cropImg.src=url; cropm.classList.add("open");
   if(cropper) cropper.destroy();
   cropper=new Cropper(cropImg,{ viewMode:0, autoCropArea:1, background:false, aspectRatio:opts.aspect,
-    ready(){ const d=cropper.getImageData(); const base=d.width/d.naturalWidth; const zs=document.getElementById("zoomSlider");
-      zs.min=(base*0.08).toFixed(4); zs.max=(base*5).toFixed(4); zs.step=(base*0.01).toFixed(5); zs.value=base.toFixed(4); },
-    zoom(e){ document.getElementById("zoomSlider").value=e.detail.ratio; }
+    minCanvasWidth:0, minCanvasHeight:0,
+    ready(){ const d=cropper.getImageData(); fitRatio=(d.width/d.naturalWidth)||1; document.getElementById("zoomSlider").value=50; },
+    zoom(e){ document.getElementById("zoomSlider").value=zVal(e.detail.ratio); }
   });
   document.querySelectorAll(".cropctrls .ar").forEach(b=>b.classList.toggle("on", b.dataset.ar===String(opts.aspect)||(isNaN(opts.aspect)&&b.dataset.ar==="NaN")));
 }
@@ -270,7 +273,7 @@ document.querySelectorAll(".cropctrls .ar").forEach(b => b.addEventListener("cli
   document.querySelectorAll(".cropctrls .ar").forEach(x=>x.classList.remove("on")); b.classList.add("on");
   cropper.setAspectRatio(b.dataset.ar==="NaN"?NaN:parseFloat(b.dataset.ar));
 }));
-document.getElementById("zoomSlider").addEventListener("input", function(){ if(cropper) cropper.zoomTo(parseFloat(this.value)); });
+document.getElementById("zoomSlider").addEventListener("input", function(){ if(cropper) cropper.zoomTo(fitRatio*zMul(parseFloat(this.value))); });
 function pickImage(opts, done){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>i.files[0]&&openCropper(i.files[0],opts,done); i.click(); }
 
 /* ---------- modules ---------- */
