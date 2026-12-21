@@ -54,6 +54,10 @@
   .staffhd .sub{ color:var(--muted); font-size:13px; font-weight:400; }
   .dueInput{ height:36px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:13px; outline:none; }
   .dueInput:focus{ border-color:var(--accent); }
+  .asgInput{ appearance:none; -webkit-appearance:none; width:20px; height:20px; border:2px solid #c7ccd6; border-radius:6px; cursor:pointer; position:relative; margin:0; vertical-align:middle; transition:border-color .12s, background .12s; }
+  .asgInput:hover{ border-color:var(--accent); }
+  .asgInput:checked{ background:var(--accent); border-color:var(--accent); }
+  .asgInput:checked::after{ content:""; position:absolute; left:5px; top:1px; width:5px; height:10px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
   .gq{ border-top:1px solid var(--line); padding:12px 0; }
   .gqp{ font-size:14px; font-weight:600; margin-bottom:6px; }
   .gqp .gpts{ color:var(--muted); font-weight:400; font-size:12px; }
@@ -64,9 +68,13 @@
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:56px 1.25fr 126px 150px auto auto; gap:9px; align-items:center; margin-bottom:12px; }
+  .mod{ display:grid; grid-template-columns:22px 56px 1.2fr 122px 144px auto auto; gap:8px; align-items:center; margin-bottom:12px; }
   .mod .lessons{ background:#eef0f4; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
   .mod .lessons:hover{ background:#e2e5ec; }
+  .grip{ cursor:grab; color:#b7bdc8; font-size:16px; text-align:center; user-select:none; line-height:1; }
+  .grip:active{ cursor:grabbing; }
+  .mod.dragging, .lcard.dragging{ opacity:.4; }
+  .mod.over, .lcard.over{ outline:2px dashed var(--accent); outline-offset:2px; border-radius:8px; }
   .mod input{ height:42px; border:1px solid var(--line); border-radius:7px; padding:0 12px; font-family:inherit; font-size:14px; outline:none; min-width:0; }
   .mod input:focus{ border-color:var(--accent); }
   .thumb{ width:70px; height:42px; border-radius:6px; background:#eceef3 center/cover; cursor:pointer; border:1px dashed #c7ccd6; display:flex; align-items:center; justify-content:center; color:#9aa2ad; font-size:11px; overflow:hidden; }
@@ -228,7 +236,7 @@
       <div class="panel" id="p-progress">
         <div class="block">
           <h3>Staff Progress</h3>
-          <div class="hint" style="margin-bottom:14px">Live module completion for every staff member, pulled from Firebase. Each person gets their <strong>own due date</strong> per module — set them below and click <strong>Save due dates</strong> for that person. Set your <strong>Admin key</strong> in the Publishing tab first. (Staff appear here once they've logged in at least once.)</div>
+          <div class="hint" style="margin-bottom:14px">Live completion for every staff member. Tick <strong>Assigned</strong> to put a module on that person's dashboard, and set their <strong>own due date</strong> — then click <strong>Save</strong>. Foundations modules show for everyone automatically. Set your <strong>Admin key</strong> in the Publishing &amp; Settings tab first. (Staff appear here once they've logged in at least once.)</div>
           <div class="acts"><button class="btn" id="refreshProg">Refresh</button></div>
           <div id="progMsg" class="hint" style="margin-top:12px"></div>
           <div id="progTable" style="margin-top:14px;overflow:auto"></div>
@@ -373,7 +381,7 @@ async function loadProgress(){
     const staff = j.staff || [];
     msg.textContent = staff.length ? `${staff.length} staff member${staff.length===1?"":"s"} with saved progress.` : "No progress recorded yet.";
     renderProg(staff);
-  }catch(e){ msg.textContent = "Couldn't reach the server. Check that the progress function is deployed."; }
+  }catch(e){ msg.textContent = "Couldn't reach the progress function. Make sure it's deployed as “progress” with Verify JWT turned OFF."; }
 }
 
 function statusOf(m){
@@ -395,17 +403,22 @@ function renderProg(staff){
       const pct = total ? Math.round(doneN/total*100) : 0;
       const prog = total ? `${doneN}/${total} (${pct}%)` : (st==="Registered" ? "—" : "started");
       const overdue = pm.due && st!=="Completed" && new Date(pm.due+"T23:59:59") < new Date();
+      const isF = mod.track==="Foundations";
+      const asg = isF
+        ? `<span class="muted" title="Foundations show for everyone">Everyone</span>`
+        : `<input type="checkbox" class="asgInput" data-title="${esc(mod.title)}" ${pm.assigned?'checked':''}>`;
       return `<tr>
         <td>${esc(mod.title)}</td>
+        <td>${asg}</td>
         <td class="${st==="Completed"?'okc':''}${overdue?' duec':''}">${st}${overdue?" / Past Due":""}</td>
         <td>${prog}</td>
-        <td><input type="date" class="dueInput" data-uid="${esc(s.uid)}" data-title="${esc(mod.title)}" value="${pm.due||''}"></td>
+        <td><input type="date" class="dueInput" data-title="${esc(mod.title)}" value="${pm.due||''}"></td>
       </tr>`;
     }).join("");
     return `<div class="staffcard">
       <div class="staffhd"><div><strong>${esc(s.name||"—")}</strong> <span class="sub">${esc(s.uid)}</span></div>
-        <button class="btn saveDue" data-uid="${esc(s.uid)}">Save due dates</button></div>
-      <table class="ptbl"><thead><tr><th>Module</th><th>Status</th><th>Progress</th><th>Due date</th></tr></thead><tbody>${rows}</tbody></table>
+        <button class="btn saveDue" data-uid="${esc(s.uid)}">Save</button></div>
+      <table class="ptbl"><thead><tr><th>Module</th><th>Assigned</th><th>Status</th><th>Progress</th><th>Due date</th></tr></thead><tbody>${rows}</tbody></table>
     </div>`;
   }).join("");
 }
@@ -417,13 +430,14 @@ document.getElementById("progTable").addEventListener("click", e => {
 async function saveDue(btn){
   const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
   if(!key){ return; }
-  const uid = btn.dataset.uid, dues = {};
-  document.querySelectorAll('.dueInput[data-uid="'+CSS.escape(uid)+'"]').forEach(inp => { dues[inp.dataset.title] = inp.value; });
+  const card = btn.closest(".staffcard"), uid = btn.dataset.uid, items = {};
+  card.querySelectorAll(".dueInput").forEach(inp => { (items[inp.dataset.title] = items[inp.dataset.title]||{}).due = inp.value; });
+  card.querySelectorAll(".asgInput").forEach(inp => { (items[inp.dataset.title] = items[inp.dataset.title]||{}).assigned = inp.checked; });
   const old = btn.textContent; btn.textContent = "Saving…"; btn.disabled = true;
   try{
     const r = await fetch(API_BASE + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"setdue", adminKey:key, uid, dues })
+      body: JSON.stringify({ action:"setdue", adminKey:key, uid, items })
     });
     const j = await r.json();
     btn.textContent = j.ok ? "Saved ✓" : (j.error==="unauthorized" ? "Key rejected" : "Failed");
@@ -471,7 +485,7 @@ function pickImage(opts, done){ const i=document.createElement("input"); i.type=
 /* ---------- modules ---------- */
 const mods = document.getElementById("mods");
 const CATS = ["Online Class","Curriculum"];
-const TRACKS = ["Foundations","Airport Services","In-Flight Services","Ground Services","Advanced"];
+const TRACKS = ["Foundations","Airport Services","In-Flight Services","Ground Services","Flight Deck","Advanced"];
 function ddHTML(i, field, options, value){
   return `<div class="dd" data-i="${i}" data-field="${field}">
     <div class="dd-sel">${value || options[0]}</div>
@@ -480,7 +494,8 @@ function ddHTML(i, field, options, value){
 }
 function renderMods(){
   mods.innerHTML = content.modules.map((m,i)=>`
-    <div class="mod">
+    <div class="mod" data-i="${i}">
+      <span class="grip" draggable="true" title="Drag to reorder">⠿</span>
       <div class="thumb" data-i="${i}" style="${m.thumb?`background-image:url('${m.thumb}')`:''}">${m.thumb?'':'+ img'}</div>
       <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
       ${ddHTML(i, "cat", CATS, m.cat)}
@@ -501,6 +516,12 @@ mods.addEventListener("click", e => {
   if(t.classList.contains("dd-sel")){ const dd=t.parentElement; const open=dd.classList.contains("open"); document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); if(!open) dd.classList.add("open"); return; }
   if(t.classList.contains("dd-opt")){ const dd=t.closest(".dd"); content.modules[dd.dataset.i][dd.dataset.field]=t.dataset.v; renderMods(); return; }
 });
+/* drag-to-reorder modules */
+let modDrag = -1;
+mods.addEventListener("dragstart", e => { const g=e.target.closest(".grip"); if(!g){ e.preventDefault(); return; } const row=g.closest(".mod"); modDrag=+row.dataset.i; e.dataTransfer.effectAllowed="move"; try{ e.dataTransfer.setData("text/plain",""); }catch(_){} row.classList.add("dragging"); });
+mods.addEventListener("dragover", e => { if(modDrag<0) return; e.preventDefault(); const r=e.target.closest(".mod"); mods.querySelectorAll(".mod.over").forEach(x=>x.classList.remove("over")); if(r) r.classList.add("over"); });
+mods.addEventListener("drop", e => { if(modDrag<0) return; e.preventDefault(); const r=e.target.closest(".mod"); if(r){ const to=+r.dataset.i; if(to!==modDrag){ const a=content.modules; const [x]=a.splice(modDrag,1); a.splice(to,0,x); } } modDrag=-1; renderMods(); });
+mods.addEventListener("dragend", ()=>{ modDrag=-1; mods.querySelectorAll(".dragging,.over").forEach(x=>x.classList.remove("dragging","over")); });
 document.addEventListener("click", e => { if(!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); });
 document.getElementById("addMod").addEventListener("click", ()=>{ content.modules.push({cat:"Online Class",track:"Foundations",title:"New module",thumb:"",lessons:[]}); renderMods(); });
 
@@ -521,7 +542,7 @@ async function loadGrading(){
     const j = await r.json();
     if(!j.ok){ msg.textContent = j.error==="unauthorized" ? "Admin key rejected." : ("Error: "+(j.error||"unknown")); return; }
     renderGrading(j.staff || []);
-  }catch(e){ msg.textContent = "Couldn't reach the server."; }
+  }catch(e){ msg.textContent = "Couldn't reach the progress function. Make sure it's deployed as “progress” with Verify JWT turned OFF."; }
 }
 function renderGrading(staff){
   const list = document.getElementById("gradeList"), msg = document.getElementById("gradeMsg");
@@ -657,8 +678,9 @@ function renderLm(){
   const body = document.getElementById("lmBody");
   if(!L.length){ body.innerHTML = `<div class="hint">No lessons yet — click “+ Add lesson” below to create the first one.</div>`; return; }
   body.innerHTML = L.map((les, li) => `
-    <div class="lcard">
+    <div class="lcard" data-l="${li}">
       <div class="lcard-hd">
+        <span class="grip lgrip" draggable="true" title="Drag to reorder">⠿</span>
         <input type="text" class="ltitle" data-l="${li}" value="${(les.title||'').replace(/"/g,'&quot;')}" placeholder="Lesson title">
         <button class="mv" data-act="lup" data-l="${li}" title="Move up">↑</button>
         <button class="mv" data-act="ldown" data-l="${li}" title="Move down">↓</button>
@@ -669,6 +691,12 @@ function renderLm(){
     </div>`).join("");
 }
 const lmBody = document.getElementById("lmBody");
+/* drag-to-reorder lessons */
+let lesDrag = -1;
+lmBody.addEventListener("dragstart", e => { const g=e.target.closest(".lgrip"); if(!g) return; const c=g.closest(".lcard"); lesDrag=+c.dataset.l; e.dataTransfer.effectAllowed="move"; try{ e.dataTransfer.setData("text/plain",""); }catch(_){} c.classList.add("dragging"); });
+lmBody.addEventListener("dragover", e => { if(lesDrag<0) return; e.preventDefault(); const c=e.target.closest(".lcard"); lmBody.querySelectorAll(".lcard.over").forEach(x=>x.classList.remove("over")); if(c) c.classList.add("over"); });
+lmBody.addEventListener("drop", e => { if(lesDrag<0) return; e.preventDefault(); const c=e.target.closest(".lcard"); if(c){ const to=+c.dataset.l; if(to!==lesDrag){ const L=content.modules[lmIndex].lessons; const [x]=L.splice(lesDrag,1); L.splice(to,0,x); } } lesDrag=-1; renderLm(); });
+lmBody.addEventListener("dragend", ()=>{ lesDrag=-1; lmBody.querySelectorAll(".dragging,.over").forEach(x=>x.classList.remove("dragging","over")); });
 lmBody.addEventListener("input", e => {
   const t = e.target; if(lmIndex<0) return;
   const L = content.modules[lmIndex].lessons;

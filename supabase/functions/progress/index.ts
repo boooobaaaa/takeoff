@@ -175,14 +175,27 @@ Deno.serve(async (req) => {
     if (!ADMIN_KEY || body.adminKey !== ADMIN_KEY) return json({ ok: false, error: "unauthorized" }, 401);
     const uid = String(body.uid || "");
     if (!uid) return json({ ok: false, error: "uid required" }, 400);
-    const dues = (body.dues && typeof body.dues === "object") ? body.dues : {};
     const data = await readDoc(uid, at);
     const mods = (data.modules || {}) as Record<string, any>;
-    for (const [title, due] of Object.entries(dues)) {
-      const key = String(title).slice(0, 200);
-      const prev = mods[key] || { done: [], current: 0, total: 0 };
-      prev.due = String(due || "").slice(0, 20);   // "" clears it
-      mods[key] = prev;
+    const items = (body.items && typeof body.items === "object") ? body.items : null;
+    if (items) {   // { "<title>": { assigned, due } }
+      for (const [title, v] of Object.entries(items)) {
+        const key = String(title).slice(0, 200);
+        const prev = mods[key] || { done: [], current: 0, total: 0 };
+        if (v && typeof v === "object") {
+          if ("assigned" in (v as any)) prev.assigned = !!(v as any).assigned;
+          if ("due" in (v as any)) prev.due = String((v as any).due || "").slice(0, 20);
+        }
+        mods[key] = prev;
+      }
+    } else {
+      const dues = (body.dues && typeof body.dues === "object") ? body.dues : {};
+      for (const [title, due] of Object.entries(dues)) {
+        const key = String(title).slice(0, 200);
+        const prev = mods[key] || { done: [], current: 0, total: 0 };
+        prev.due = String(due || "").slice(0, 20);   // "" clears it
+        mods[key] = prev;
+      }
     }
     data.modules = mods;
     await writeDoc(uid, at, data);

@@ -301,6 +301,7 @@ const TRACKS = [
   { key:"Airport Services" },
   { key:"In-Flight Services" },
   { key:"Ground Services" },
+  { key:"Flight Deck" },
   { key:"Advanced" },
 ];
 let courses = [
@@ -344,7 +345,7 @@ function cardHTML(c, gi){
 function renderStats(){
   let completions = 0, seconds = 0, past = 0, soon = 0, assigned = 0;
   const now = Date.now();
-  courses.forEach(c => {
+  visibleModules().forEach(c => {
     const p = prog[c.title];
     if(p && p.seconds) seconds += p.seconds;
     const s = statusFor(c);
@@ -370,21 +371,23 @@ function loadMine(){
     renderCourses(); renderStats();
   }).catch(()=>{ renderStats(); });
 }
+/* a module shows on a person's dashboard if it's a Foundation (everyone)
+   or it's been assigned to them in the admin console */
+function visibleModules(){
+  return courses.filter(c => trackOf(c) === "Foundations" || (prog[c.title] && prog[c.title].assigned));
+}
 function renderCourses(){
+  const items = visibleModules();
   let gi = 0;
-  const html = TRACKS.map(t => {
-    const items = courses.filter(c => trackOf(c) === t.key);
-    if(!items.length) return "";
-    const cards = items.map(c => cardHTML(c, gi++)).join("");
-    const tag = t.required ? `<span class="track-tag">Required for everyone</span>` : "";
-    const nav = items.length > 4
-      ? `<div class="nav"><button class="prev" aria-label="Previous">‹</button><button class="next" aria-label="Next">›</button></div>` : "";
-    return `<section class="track-sec">
-      <div class="track-head"><div class="th-left"><h2>${t.key}</h2>${tag}</div>${nav}</div>
-      <div class="rail">${cards}</div>
-    </section>`;
-  }).join("");
-  tracksHost.innerHTML = html || `<div class="empty-note">No modules yet.</div>`;
+  const cards = items.length
+    ? items.map(c => cardHTML(c, gi++)).join("")
+    : `<div class="empty-note">No learning assigned to you yet.</div>`;
+  tracksHost.innerHTML = `<section class="track-sec">
+    <div class="track-head"><div class="th-left"><h2>Continue Learning</h2></div>
+      <div class="nav"><button class="prev" aria-label="Previous">‹</button><button class="next" aria-label="Next">›</button></div>
+    </div>
+    <div class="rail">${cards}</div>
+  </section>`;
 }
 renderCourses();
 loadMine();
