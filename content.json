@@ -7,10 +7,35 @@
     "hero": ""
   },
   "modules": [
-    { "cat": "Online Class", "title": "Boarding & Gate Procedures", "status": "Registered", "thumb": "" },
-    { "cat": "Online Class", "title": "Customer Service Essentials", "status": "Registered / Past Due", "thumb": "" },
-    { "cat": "Online Class", "title": "In-Flight Safety Briefing", "status": "Registered / Past Due", "thumb": "" },
-    { "cat": "Curriculum", "title": "Staff Conduct & Policy — 2026", "status": "In Progress / Past Due", "thumb": "" },
-    { "cat": "Online Class", "title": "Radio & Comms Basics", "status": "Registered", "thumb": "" }
+    {
+      "cat": "Online Class",
+      "title": "Boarding & Gate Procedures",
+      "status": "Registered",
+      "thumb": ""
+    },
+    {
+      "cat": "Online Class",
+      "title": "Customer Service Essentials",
+      "status": "Registered / Past Due",
+      "thumb": ""
+    },
+    {
+      "cat": "Online Class",
+      "title": "In-Flight Safety Briefing",
+      "status": "Registered / Past Due",
+      "thumb": ""
+    },
+    {
+      "cat": "Curriculum",
+      "title": "Staff Conduct & Policy — 2026",
+      "status": "In Progress / Past Due",
+      "thumb": ""
+    },
+    {
+      "cat": "Online Class",
+      "title": "Radio & Comms Basics",
+      "status": "Registered",
+      "thumb": ""
+    }
   ]
 }
