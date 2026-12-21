@@ -20,6 +20,7 @@ const APP_SECRET   = Deno.env.get("APP_SECRET")!;
 const PROJECT_ID   = Deno.env.get("FIREBASE_PROJECT_ID")!;
 const CLIENT_EMAIL = Deno.env.get("FIREBASE_CLIENT_EMAIL")!;
 const PRIVATE_KEY  = (Deno.env.get("FIREBASE_PRIVATE_KEY") || "").replace(/\\n/g, "\n");
+const ADMIN_KEY    = Deno.env.get("ADMIN_KEY") || "";   // gate for the admin "all" view
 
 const enc = new TextEncoder();
 
@@ -132,6 +133,25 @@ async function writeDoc(uid: string, at: string, data: Record<string, unknown>):
     body: JSON.stringify({ fields: { data: { stringValue: JSON.stringify(data) } } }),
   });
 }
+async function listAll(at: string): Promise<Array<Record<string, unknown>>> {
+  const base = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}` +
+    `/databases/(default)/documents/progress`;
+  const out: Array<Record<string, unknown>> = [];
+  let pageToken = "";
+  for (let i = 0; i < 50; i++) { // safety cap on pages
+    const url = base + `?pageSize=300` + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
+    const j = await fetch(url, { headers: { Authorization: `Bearer ${at}` } }).then((r) => r.json());
+    for (const d of (j.documents || [])) {
+      const uid = String(d.name || "").split("/").pop() || "";
+      let data: any = { modules: {} };
+      try { data = JSON.parse(d?.fields?.data?.stringValue || "{}"); } catch { /* ignore */ }
+      out.push({ uid, name: data.name || "", modules: data.modules || {} });
+    }
+    pageToken = j.nextPageToken || "";
+    if (!pageToken) break;
+  }
+  return out;
+}
 
 // ---------- handler ----------
 Deno.serve(async (req) => {
@@ -141,14 +161,22 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400); }
 
+  const at = await accessToken();
+
+  // ----- admin: list every staff member's progress -----
+  if (body.action === "all") {
+    if (!ADMIN_KEY || body.adminKey !== ADMIN_KEY) return json({ ok: false, error: "unauthorized" }, 401);
+    const staff = await listAll(at);
+    return json({ ok: true, staff });
+  }
+
+  // ----- staff: get / save own progress (needs a valid session) -----
   const sess = await verifySession(body.session || "");
   if (!sess) return json({ ok: false, error: "unauthorized" }, 401);
 
   const uid = sess.uid;
   const mod = String(body.module || "").slice(0, 200);
   if (!mod) return json({ ok: false, error: "module required" }, 400);
-
-  const at = await accessToken();
 
   if (body.action === "get") {
     const data = await readDoc(uid, at);
@@ -159,10 +187,12 @@ Deno.serve(async (req) => {
 
   if (body.action === "save") {
     const data = await readDoc(uid, at);
+    if (body.name) data.name = String(body.name).slice(0, 80);
     const mods = (data.modules || {}) as Record<string, any>;
     mods[mod] = {
       done: Array.isArray(body.done) ? body.done.slice(0, 500) : [],
       current: Number(body.current) || 0,
+      total: Number(body.total) || 0,
       updated: Date.now(),
     };
     data.modules = mods;

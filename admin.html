@@ -40,6 +40,13 @@
   .tabs{ display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
   .tabs button{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--muted); }
   .tabs button.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .ptbl{ width:100%; border-collapse:collapse; font-size:14px; }
+  .ptbl th{ text-align:left; padding:8px 12px; border-bottom:2px solid var(--line); color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+  .ptbl td{ padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .ptbl .sub{ color:var(--muted); font-size:12px; margin-top:2px; }
+  .ptbl .muted{ color:var(--muted); }
+  .ptbl .bar{ height:5px; width:120px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:5px; }
+  .ptbl .bar i{ display:block; height:100%; background:var(--accent); }
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
@@ -117,6 +124,7 @@
         <button class="on" data-t="modules">Modules</button>
         <button data-t="design">Design &amp; Colors</button>
         <button data-t="photos">Photos</button>
+        <button data-t="progress">Staff Progress</button>
         <button data-t="publish">Publishing</button>
       </div>
 
@@ -154,6 +162,16 @@
         <div class="block"><h3>Login Background</h3><div class="imgbox" id="heroBox" data-key="hero">Click to upload</div><div class="imgacts" data-key="hero"><button class="replace">Replace</button><button class="remove">Remove</button></div><div class="hint">Replaces the illustration on the login page.</div></div>
       </div>
 
+      <div class="panel" id="p-progress">
+        <div class="block">
+          <h3>Staff progress</h3>
+          <div class="hint" style="margin-bottom:14px">Live module completion for every staff member, pulled from Firebase. Set your <strong>Admin key</strong> in the Publishing tab first.</div>
+          <div class="acts"><button class="btn" id="refreshProg">Refresh</button></div>
+          <div id="progMsg" class="hint" style="margin-top:12px"></div>
+          <div id="progTable" style="margin-top:14px;overflow:auto"></div>
+        </div>
+      </div>
+
       <div class="panel" id="p-publish">
         <div class="block">
           <h3>Publish directly to GitHub</h3>
@@ -167,6 +185,11 @@
             Create a <strong>fine-grained personal access token</strong> on GitHub with <strong>Contents: Read and write</strong> on just this repo, and paste it above. It's saved only in this browser.
             Then <strong>Save &amp; Publish</strong> commits <code>content.json</code> for you — live in about a minute. No token? Use <strong>Download</strong> and upload the file yourself.
           </div>
+        </div>
+        <div class="block">
+          <h3>Staff progress access</h3>
+          <div class="field"><label>Admin Key</label><input type="password" id="adminKey" placeholder="matches ADMIN_KEY in Supabase"></div>
+          <div class="hint">Set an <strong>ADMIN_KEY</strong> secret in Supabase, then paste the same value here to unlock the <strong>Staff Progress</strong> tab. Saved only in this browser.</div>
         </div>
         <div class="block">
           <h3>Change admin password</h3>
@@ -239,7 +262,64 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
   document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));
   b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
+  if(b.dataset.t === "progress") loadProgress();
 }));
+
+/* ---------- staff progress (Firebase, via the progress function) ---------- */
+const API_BASE = "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1";
+const adminKeyEl = document.getElementById("adminKey");
+const ak = localStorage.getItem("takeoff_admin_key"); if(ak) adminKeyEl.value = ak;
+adminKeyEl.addEventListener("change", ()=> localStorage.setItem("takeoff_admin_key", adminKeyEl.value.trim()));
+document.getElementById("refreshProg").addEventListener("click", loadProgress);
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function loadProgress(){
+  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
+  const msg = document.getElementById("progMsg"), tbl = document.getElementById("progTable");
+  if(!key){ msg.textContent = "Add your Admin key in the Publishing tab first."; tbl.innerHTML = ""; return; }
+  msg.textContent = "Loading…"; tbl.innerHTML = "";
+  try{
+    const r = await fetch(API_BASE + "/progress", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"all", adminKey:key })
+    });
+    const j = await r.json();
+    if(!j.ok){ msg.textContent = j.error === "unauthorized" ? "Admin key rejected." : ("Error: " + (j.error||"unknown")); return; }
+    const staff = j.staff || [];
+    msg.textContent = staff.length ? `${staff.length} staff member${staff.length===1?"":"s"} with saved progress.` : "No progress recorded yet.";
+    renderProg(staff);
+  }catch(e){ msg.textContent = "Couldn't reach the server. Check that the progress function is deployed."; }
+}
+
+function renderProg(staff){
+  const tbl = document.getElementById("progTable");
+  if(!staff.length){ tbl.innerHTML = ""; return; }
+  let rows = "";
+  staff.forEach(s => {
+    const mods = s.modules || {};
+    const keys = Object.keys(mods).sort((a,b)=>(mods[b].updated||0)-(mods[a].updated||0));
+    const who = `${esc(s.name||"—")}<div class="sub">${esc(s.uid)}</div>`;
+    if(!keys.length){
+      rows += `<tr><td>${who}</td><td colspan="4" class="muted">No modules started</td></tr>`; return;
+    }
+    keys.forEach((k,i) => {
+      const m = mods[k], total = m.total||0, doneN = (m.done||[]).length;
+      const pct = total ? Math.round(doneN/total*100) : 0;
+      const when = m.updated ? new Date(m.updated).toLocaleDateString() : "—";
+      const prog = total
+        ? `${doneN}/${total} (${pct}%)<div class="bar"><i style="width:${pct}%"></i></div>`
+        : `${doneN} done`;
+      rows += `<tr>
+        <td>${i===0 ? who : ""}</td>
+        <td>${esc(k)}</td>
+        <td>${prog}</td>
+        <td>${(m.current||0)+1}</td>
+        <td>${when}</td>
+      </tr>`;
+    });
+  });
+  tbl.innerHTML = `<table class="ptbl"><thead><tr><th>Staff</th><th>Module</th><th>Completed</th><th>On lesson</th><th>Updated</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 
 /* ---------- cropper ---------- */
 let cropper=null, cropDone=null, cropOpts={};

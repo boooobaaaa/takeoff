@@ -26,9 +26,11 @@
   .top .t .i{ width:18px; height:18px; color:var(--blue2); }
   .top .r{ display:flex; align-items:center; gap:16px; }
   .top .icn{ width:20px; height:20px; color:var(--ink); cursor:pointer; }
-  .btngroup{ display:flex; align-items:center; }
-  .top .exit{ background:var(--exit); color:#fff; border:none; border-radius:9px 0 0 9px; padding:9px 16px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
-  .top .dots{ background:var(--exit); color:#fff; border:none; border-radius:0 9px 9px 0; border-left:1px solid rgba(255,255,255,.3); padding:9px 12px; font-family:inherit; font-weight:700; letter-spacing:2px; font-size:14px; line-height:1; cursor:pointer; }
+  /* one purple pill; the two buttons are transparent segments inside it, split by a divider */
+  .btngroup{ display:inline-flex; align-items:stretch; background:var(--exit); border-radius:10px; overflow:hidden; }
+  .top .exit{ background:transparent; color:#fff; border:none; border-radius:0; padding:10px 20px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+  .top .dots{ background:transparent; color:#fff; border:none; border-radius:0; border-left:2px solid rgba(255,255,255,.4); padding:10px 16px; font-family:inherit; font-weight:700; letter-spacing:2px; font-size:14px; line-height:1; cursor:pointer; }
+  .top .exit:hover, .top .dots:hover{ background:rgba(255,255,255,.1); }
 
   .body{ display:flex; height:calc(100vh - 52px); }
 
@@ -78,7 +80,17 @@
   .pager .n.on{ font-weight:700; color:#111; }
   .pager .chk{ width:18px; height:18px; color:#111; }
 
-  .learn{ max-width:900px; margin:30px auto 0; padding:0 24px 70px; }
+  .learn{ max-width:900px; margin:30px auto 0; padding:0 24px 10px; }
+  .actbar{ max-width:900px; margin:0 auto; padding:10px 24px 70px; }
+  .lessonbody{ max-width:760px; margin:0 auto; padding:34px 24px 0; }
+  .lessonbody h3{ font-size:19px; font-weight:600; margin:22px 0 10px; }
+  .lessonbody h3:first-child{ margin-top:4px; }
+  .lessonbody p{ font-size:15px; line-height:1.65; color:#3a414d; margin-bottom:14px; }
+  .lessonbody ul{ margin:0 0 16px 20px; }
+  .lessonbody li{ font-size:15px; line-height:1.6; color:#3a414d; margin-bottom:7px; }
+  .lessonbody .note{ background:#eef3ff; border-left:4px solid var(--blue); border-radius:6px; padding:14px 16px; font-size:14px; color:#2a3550; margin:6px 0 18px; }
+  .lessonbody .lead{ font-size:13px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--blue2); margin-bottom:4px; }
+  .lessonbody .empty{ background:#f7f8fb; border:1px dashed #cdd3df; border-radius:10px; padding:30px; text-align:center; color:#6b7280; font-size:15px; line-height:1.6; }
   .learn h3{ font-size:28px; font-weight:600; margin-bottom:10px; }
   .learn .sub{ font-size:16px; color:#3a414d; margin-bottom:24px; }
   .obj{ display:flex; align-items:flex-start; gap:18px; padding:14px 0; }
@@ -131,24 +143,29 @@
       </div>
       <div class="bprog"><i id="bbar"></i></div>
 
-      <div class="stage">
-        <button class="nav-arrow prev" id="prev">‹</button>
-        <div class="card">
-          <h3 id="cardTitle">Course Navigation Instructions</h3>
-          <p id="cardText"></p>
-          <button class="start" id="start">START ›</button>
+      <div id="introView">
+        <div class="stage">
+          <button class="nav-arrow prev" id="prev">‹</button>
+          <div class="card">
+            <h3 id="cardTitle">Course Navigation Instructions</h3>
+            <p id="cardText"></p>
+            <button class="start" id="start">START ›</button>
+          </div>
+          <button class="nav-arrow next" id="next">›</button>
         </div>
-        <button class="nav-arrow next" id="next">›</button>
+
+        <div class="pager" id="pager"></div>
+
+        <div class="learn">
+          <h3>What You'll Learn</h3>
+          <div class="sub">By the end of this module, you'll be able to:</div>
+          <div id="objectives"></div>
+        </div>
       </div>
 
-      <div class="pager" id="pager"></div>
+      <div id="lessonBody" class="lessonbody" style="display:none"></div>
 
-      <div class="learn">
-        <h3>What You'll Learn</h3>
-        <div class="sub">By the end of this module, you'll be able to:</div>
-        <div id="objectives"></div>
-        <button class="continue" id="continue">CONTINUE</button>
-      </div>
+      <div class="actbar"><button class="continue" id="continue">CONTINUE</button></div>
     </main>
   </div>
 
@@ -179,6 +196,8 @@ const TOTAL = LESSONS.length;
 /* progress state: Firebase-backed, with a localStorage cache for speed/offline */
 const CONFIG = { apiBase: "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1" };
 const session = sessionStorage.getItem("takeoff_session") || "";
+let staffName = "";
+try{ const p = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/"); const dd = JSON.parse(atob(p + "=".repeat((4 - p.length%4)%4))); staffName = dd.nick || dd.un || ""; }catch(e){}
 const PKEY = "takeoff_progress_" + moduleName;
 let done = new Set(), current = 0;
 try{ const sv = JSON.parse(localStorage.getItem(PKEY) || "{}"); done = new Set(sv.done || []); current = Math.min(sv.current || 0, TOTAL-1); }catch(e){}
@@ -188,7 +207,7 @@ function saveProg(){
   if(CONFIG.apiBase && session){
     fetch(CONFIG.apiBase + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"save", session, module:moduleName, done:[...done], current })
+      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current })
     }).catch(()=>{});
   }
 }
@@ -216,10 +235,61 @@ function renderProgress(){
 function goTo(i){
   current = Math.max(0, Math.min(TOTAL-1, i));
   document.getElementById("lessonTitle").textContent = LESSONS[current].name;
-  renderLessons(); renderProgress(); saveProg();
+  renderLessons(); renderProgress(); renderLessonView(); saveProg();
 }
+/* ---- lesson content (MOCK "real" lessons; swap/extend with the real pages) ----
+   Lesson 0 keeps the United-style navigation intro screen. Any lesson named
+   here renders real content; lessons not listed show a clear "not added yet"
+   placeholder so the flow is visible end to end. */
+const LESSON_CONTENT = {
+  "Getting Started": { blocks: [
+    { type:"lead", t:"Before you begin" },
+    { type:"p", t:"This module walks through the procedure one step at a time. Read each lesson, then use Continue to move on — your progress is saved automatically, so you can stop and pick up later on any device." },
+    { type:"h", t:"What you'll need" },
+    { type:"list", items:["About 15 minutes of uninterrupted time","A quiet space to read the steps carefully","Your group handbook open for reference"] },
+    { type:"note", t:"Tip: use the lesson menu on the left to jump back to anything you want to review." },
+  ]},
+  "Overview": { blocks: [
+    { type:"lead", t:"Overview" },
+    { type:"p", t:"This lesson explains what the procedure is for and why the sequence matters. Performing each step in order keeps the operation safe and consistent across the whole team." },
+    { type:"h", t:"Why it matters" },
+    { type:"p", t:"Doing steps out of order is the most common cause of errors. The checks built into each step exist to catch mistakes before they become a problem." },
+    { type:"note", t:"Always confirm status with the paired crew member before moving to the next step." },
+  ]},
+  "Key Concepts": { blocks: [
+    { type:"lead", t:"Key concepts" },
+    { type:"h", t:"The three states" },
+    { type:"list", items:["Disarmed — stowed and safe","Armed — engaged and ready","In transit — never leave it here between states"] },
+    { type:"p", t:"Each state has a required callout and a cross-check. Learn these three and the rest of the procedure follows naturally." },
+  ]},
+};
+
+function renderLessonView(){
+  const intro = current === 0;
+  const introView = document.getElementById("introView");
+  const lb = document.getElementById("lessonBody");
+  introView.style.display = intro ? "" : "none";
+  lb.style.display = intro ? "none" : "";
+  if(intro) return;
+  const name = LESSONS[current].name;
+  const c = LESSON_CONTENT[name];
+  if(c){
+    lb.innerHTML = c.blocks.map(b=>{
+      if(b.type==="lead") return `<div class="lead">${b.t}</div>`;
+      if(b.type==="h")    return `<h3>${b.t}</h3>`;
+      if(b.type==="p")    return `<p>${b.t}</p>`;
+      if(b.type==="note") return `<div class="note">${b.t}</div>`;
+      if(b.type==="list") return `<ul>${b.items.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+      return "";
+    }).join("");
+  } else {
+    lb.innerHTML = `<div class="empty">Lesson content for "<strong>${name}</strong>" hasn't been added yet.<br>This is where its real pages will go — send me the content and I'll drop it in.</div>`;
+  }
+}
+
 renderLessons(); renderProgress();
 document.getElementById("lessonTitle").textContent = LESSONS[current].name;
+renderLessonView();
 lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les"); if(les) goTo(+les.dataset.idx); });
 
 /* pull saved progress from Firebase (source of truth); the local cache above shows instantly meanwhile */
@@ -236,6 +306,7 @@ lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les");
       current = Math.min(j.progress.current || 0, TOTAL-1);
       renderLessons(); renderProgress();
       document.getElementById("lessonTitle").textContent = LESSONS[current].name;
+      renderLessonView();
       cacheLocal();
     }
   }catch(e){}
@@ -283,12 +354,12 @@ const modal = document.getElementById("modal");
 function showModal(msg){ document.getElementById("modalText").textContent = msg; modal.classList.add("open"); }
 document.getElementById("modalOk").addEventListener("click", ()=> modal.classList.remove("open"));
 modal.addEventListener("click", e => { if(e.target === modal) modal.classList.remove("open"); });
+const mainEl = document.querySelector(".main");
 document.getElementById("continue").addEventListener("click", ()=>{
-  const finished = LESSONS[current].name;
   done.add(current);
   if(current < TOTAL-1){
     goTo(current + 1);
-    showModal(`"${finished}" marked complete. Next up: ${LESSONS[current].name}.`);
+    if(mainEl) mainEl.scrollTo({ top:0, behavior:"smooth" });
   } else {
     renderLessons(); renderProgress(); saveProg();
     showModal("You've completed every lesson in this module — nice work! Your progress is saved.");
