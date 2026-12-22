@@ -127,7 +127,7 @@
                 {
                   "id": "q2m52wto",
                   "type": "mc",
-                  "prompt": "1. You must communicate with proper grammar during these circumstances.",
+                  "prompt": "You must communicate with proper grammar during these circumstances.",
                   "options": [
                     "Communication with co-workers in a professional capacity",
                     "Communication with co-workers outside of your professional capacity",
@@ -135,13 +135,13 @@
                     "Communication with passengers outside of your professional capacity",
                     "Both A and C"
                   ],
-                  "answer": 0,
+                  "answer": 4,
                   "points": 1
                 },
                 {
                   "id": "qqr79jvr",
                   "type": "mc",
-                  "prompt": "2. You are expected to avoid irrelevant communication during this flight stage (assuming a host does not declare sterile VC spontaneously).",
+                  "prompt": "You are expected to avoid irrelevant communication during this flight stage (assuming a host does not declare sterile VC spontaneously).",
                   "options": [
                     "Boarding",
                     "Check-in",
@@ -155,7 +155,7 @@
                 {
                   "id": "q688dtng",
                   "type": "mc",
-                  "prompt": "3. The following admin tool utilization is not appropriate.",
+                  "prompt": "The following admin tool utilization is not appropriate.",
                   "options": [
                     "Teleporting to a passenger to offer assistance",
                     "Bringing a staff member struggling to locate you",
@@ -163,13 +163,13 @@
                     "RAM-crashing a disruptive passenger",
                     "Flying to your assigned post"
                   ],
-                  "answer": 0,
+                  "answer": 3,
                   "points": 1
                 },
                 {
                   "id": "qd8qiqjw",
                   "type": "mc",
-                  "prompt": "4. Which of the following is not an appropriate response to a passenger asking for an upgrade, which their status does not permit?",
+                  "prompt": "Which of the following is not an appropriate response to a passenger asking for an upgrade, which their status does not permit?",
                   "options": [
                     "“Your mileage status does not offer complimentary upgrades.”",
                     "“I will check for you in a moment.”",
@@ -177,7 +177,7 @@
                     "“I’m not sure; let me check with my supervisor.”",
                     "“Unfortunately, general members do not have access to upgrades, but once you earn enough miles to achieve Premier Silver, I would be happy to add you to the upgrade list!”"
                   ],
-                  "answer": 0,
+                  "answer": 4,
                   "points": 1
                 }
               ]
