@@ -378,7 +378,7 @@ async function loadLogs(){
   try{
     const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"logs", ...adminCreds() }) });
     const j = await r.json();
-    if(!j.ok){ msg.textContent = j.error === "unauthorized" ? "GitHub token not authorized for this repo." : ("Error: " + (j.error||"unknown")); return; }
+    if(!j.ok){ msg.textContent = (j.error && j.error.indexOf("unauthorized")===0) ? ("Access denied — " + j.error.replace("unauthorized: ","")) : ("Error: " + (j.error||"unknown")); return; }
     const e = j.entries || [];
     msg.textContent = e.length ? `${e.length} recent event${e.length===1?'':'s'}.` : "No activity recorded yet.";
     if(!e.length){ list.innerHTML = ""; return; }
@@ -409,7 +409,7 @@ async function loadProgress(){
       body: JSON.stringify({ action:"all", ...adminCreds() })
     });
     const j = await r.json();
-    if(!j.ok){ msg.textContent = j.error === "unauthorized" ? "GitHub token not authorized for this repo." : ("Error: " + (j.error||"unknown")); return; }
+    if(!j.ok){ msg.textContent = (j.error && j.error.indexOf("unauthorized")===0) ? ("Access denied — " + j.error.replace("unauthorized: ","")) : ("Error: " + (j.error||"unknown")); return; }
     const staff = j.staff || [];
     msg.textContent = staff.length ? `${staff.length} staff member${staff.length===1?"":"s"} with saved progress.` : "No progress recorded yet.";
     renderProg(staff);
@@ -570,7 +570,7 @@ async function loadGrading(){
   try{
     const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"all", ...adminCreds() }) });
     const j = await r.json();
-    if(!j.ok){ msg.textContent = j.error==="unauthorized" ? "GitHub token not authorized for this repo." : ("Error: "+(j.error||"unknown")); return; }
+    if(!j.ok){ msg.textContent = (j.error && j.error.indexOf("unauthorized")===0) ? ("Access denied — " + j.error.replace("unauthorized: ","")) : ("Error: "+(j.error||"unknown")); return; }
     renderGrading(j.staff || []);
   }catch(e){ msg.textContent = "Couldn't reach the progress function. Make sure it's deployed as “progress” with Verify JWT turned OFF."; }
 }

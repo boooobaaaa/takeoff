@@ -161,27 +161,27 @@ async function listAll(at: string): Promise<Array<Record<string, unknown>>> {
 }
 
 // ---------- admin auth via GitHub token (repo owner, or push access) ----------
-async function verifyGitHub(token: string, owner: string, repo: string): Promise<{ who: string } | null> {
-  if (!token) return null;
+type AuthResult = { ok: boolean; who?: string; reason?: string };
+async function adminAuth(body: any): Promise<AuthResult> {
+  if (ADMIN_KEY && body.adminKey === ADMIN_KEY) return { ok: true, who: "admin" };
+  const token = String(body.ghToken || "");
+  const owner = String(body.ghOwner || ""), repo = String(body.ghRepo || "");
+  if (!token) return { ok: false, reason: "no GitHub token was sent (did you update admin.html?)" };
+  if (!owner) return { ok: false, reason: "no repo owner was sent" };
+  const H = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "takeoff-lms" };
   try {
-    const u = await fetch("https://api.github.com/user", {
-      headers: { Authorization: `Bearer ${token}`, "User-Agent": "takeoff-lms" },
-    });
-    if (!u.ok) return null;
+    const u = await fetch("https://api.github.com/user", { headers: H });
+    if (!u.ok) return { ok: false, reason: `GitHub /user returned ${u.status} — token may be invalid or expired` };
     const uj = await u.json();
     const who = uj.login || owner;
-    if (who && owner && String(who).toLowerCase() === String(owner).toLowerCase()) return { who };
-    const r = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "takeoff-lms" },
-    });
-    if (r.ok) { const j = await r.json(); const p = j.permissions || {}; if (p.push || p.admin || p.maintain) return { who }; }
-    return null;
-  } catch (_) { return null; }
-}
-async function adminAuth(body: any): Promise<{ who: string } | null> {
-  if (ADMIN_KEY && body.adminKey === ADMIN_KEY) return { who: "admin" };
-  if (body.ghToken) return await verifyGitHub(String(body.ghToken), String(body.ghOwner || ""), String(body.ghRepo || ""));
-  return null;
+    if (who && String(who).toLowerCase() === owner.toLowerCase()) return { ok: true, who };
+    const r = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers: H });
+    if (!r.ok) return { ok: false, reason: `GitHub repo check returned ${r.status} for ${owner}/${repo}` };
+    const j = await r.json();
+    const p = j.permissions || {};
+    if (p.push || p.admin || p.maintain) return { ok: true, who };
+    return { ok: false, reason: `token user "${who}" has no push access to ${owner}/${repo}` };
+  } catch (_) { return { ok: false, reason: "could not reach GitHub from the function" }; }
 }
 
 // ---------- audit log (kept in audit/log as one JSON field) ----------
@@ -223,7 +223,7 @@ Deno.serve(async (req) => {
   // ----- admin: list every staff member's progress -----
   if (body.action === "all") {
     const admin = await adminAuth(body);
-    if (!admin) return json({ ok: false, error: "unauthorized" }, 401);
+    if (!admin.ok) return json({ ok: false, error: "unauthorized: " + (admin.reason || "") }, 401);
     const staff = await listAll(at);
     return json({ ok: true, staff });
   }
@@ -231,7 +231,7 @@ Deno.serve(async (req) => {
   // ----- admin: read the audit log -----
   if (body.action === "logs") {
     const admin = await adminAuth(body);
-    if (!admin) return json({ ok: false, error: "unauthorized" }, 401);
+    if (!admin.ok) return json({ ok: false, error: "unauthorized: " + (admin.reason || "") }, 401);
     const entries = await readLog(at);
     return json({ ok: true, entries: entries.slice().reverse() });   // newest first
   }
@@ -239,7 +239,7 @@ Deno.serve(async (req) => {
   // ----- admin: record a client-side event (e.g. a publish) -----
   if (body.action === "log") {
     const admin = await adminAuth(body);
-    if (!admin) return json({ ok: false, error: "unauthorized" }, 401);
+    if (!admin.ok) return json({ ok: false, error: "unauthorized: " + (admin.reason || "") }, 401);
     await addLog(at, admin.who, "admin", String(body.event || "Action").slice(0, 80), String(body.detail || "").slice(0, 300));
     return json({ ok: true });
   }
@@ -247,7 +247,7 @@ Deno.serve(async (req) => {
   // ----- admin: set assignment + per-person due dates for one staff member -----
   if (body.action === "setdue") {
     const admin = await adminAuth(body);
-    if (!admin) return json({ ok: false, error: "unauthorized" }, 401);
+    if (!admin.ok) return json({ ok: false, error: "unauthorized: " + (admin.reason || "") }, 401);
     const uid = String(body.uid || "");
     if (!uid) return json({ ok: false, error: "uid required" }, 400);
     const data = await readDoc(uid, at);
@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
   // ----- admin: grade a quiz submission's open responses -----
   if (body.action === "grade") {
     const admin = await adminAuth(body);
-    if (!admin) return json({ ok: false, error: "unauthorized" }, 401);
+    if (!admin.ok) return json({ ok: false, error: "unauthorized: " + (admin.reason || "") }, 401);
     const guid = String(body.uid || "");
     const gmod = String(body.module || "").slice(0, 200);
     const quizId = String(body.quizId || "").slice(0, 64);
