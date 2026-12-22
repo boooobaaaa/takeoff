@@ -19,7 +19,9 @@
 const APP_SECRET   = Deno.env.get("APP_SECRET")!;
 const PROJECT_ID   = Deno.env.get("FIREBASE_PROJECT_ID")!;
 const CLIENT_EMAIL = Deno.env.get("FIREBASE_CLIENT_EMAIL")!;
-const PRIVATE_KEY  = (Deno.env.get("FIREBASE_PRIVATE_KEY") || "").replace(/\\n/g, "\n");
+const PRIVATE_KEY  = (Deno.env.get("FIREBASE_PRIVATE_KEY") || "")
+  .replace(/\\r/g, "").replace(/\\n/g, "\n")   // turn literal \n / \r into real newlines
+  .replace(/^\s*["']|["']\s*$/g, "");          // drop accidental surrounding quotes
 const ADMIN_KEY    = Deno.env.get("ADMIN_KEY") || "";   // gate for the admin "all" view
 
 const enc = new TextEncoder();
@@ -71,7 +73,12 @@ async function verifySession(token: string): Promise<{ uid: string } | null> {
 // ---------- Google service-account access token (cached) ----------
 let _tok = { value: "", exp: 0 };
 function pemToDer(pem: string): Uint8Array {
-  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  // Keep only valid base64 characters, so it survives however the PEM newlines
+  // were stored in the secret (real newlines, literal \n, stray quotes, etc.).
+  const body = pem
+    .replace(/-----BEGIN [^-]+-----/g, "")
+    .replace(/-----END [^-]+-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
   const bin = atob(body);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
