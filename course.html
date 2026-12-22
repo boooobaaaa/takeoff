@@ -44,16 +44,21 @@
   .side .prog .bar{ height:4px; background:rgba(255,255,255,.2); border-radius:2px; overflow:hidden; }
   .side .prog .bar i{ display:block; height:100%; width:0%; background:var(--light); }
   .sec{ padding:16px 0 4px; }
-  .sec .st{ display:flex; align-items:center; gap:8px; padding:4px 22px 8px; font-size:12px; font-weight:700; letter-spacing:.8px; color:#c7cee8; }
-  .sec .st svg{ width:12px; height:12px; }
+  .sec .st{ display:flex; align-items:center; gap:8px; padding:4px 22px 8px; font-size:12px; font-weight:700; letter-spacing:.8px; color:#c7cee8; cursor:pointer; user-select:none; }
+  .sec .st:hover{ color:#fff; }
+  .sec .st .chv{ width:12px; height:12px; flex:0 0 auto; transition:transform .18s; }
+  .sec.collapsed .st .chv{ transform:rotate(-90deg); }
+  .sec.collapsed .sec-items{ display:none; }
   .les{ display:flex; align-items:center; gap:12px; padding:11px 22px; cursor:pointer; border-left:4px solid transparent; }
   .les:hover{ background:rgba(255,255,255,.06); }
   .les.on{ background:rgba(255,255,255,.1); border-left-color:var(--light); }
   .les .ic{ width:16px; height:16px; color:#aab4d8; flex:0 0 auto; }
+  .les.assess .ic{ color:var(--light); width:17px; height:17px; }
   .les .nm{ flex:1; font-size:14px; line-height:1.3; }
-  .les .ck{ width:16px; height:16px; border:2px solid #6b76a3; border-radius:50%; flex:0 0 auto; }
-  .les .ck.done{ background:var(--light); border-color:var(--light); display:flex; align-items:center; justify-content:center; }
-  .les .ck.done svg{ width:11px; height:11px; }
+  .les .ring{ width:22px; height:22px; flex:0 0 auto; }
+  .les .ring svg{ width:22px; height:22px; display:block; }
+  .les .ring .rbg{ fill:none; stroke:rgba(255,255,255,.22); stroke-width:3; }
+  .les .ring .rfg{ fill:none; stroke:var(--light); stroke-width:3; stroke-linecap:round; stroke-dasharray:81.68; transition:stroke-dashoffset .12s linear; }
 
   /* main */
   .main{ flex:1; overflow-y:auto; background:var(--panel); }
@@ -129,7 +134,22 @@
   .modal-acts{ display:flex; justify-content:flex-end; }
   .modal-ok{ background:var(--blue); color:#fff; border:none; border-radius:999px; padding:12px 30px; font-weight:700; font-size:14px; letter-spacing:.3px; cursor:pointer; }
   .modal-ok:hover{ filter:brightness(1.08); }
+  /* ---------- dark mode (inherits the dashboard toggle's saved choice) ---------- */
+  html[data-theme="dark"]{ --ink:#e8eaee; --muted:#9aa2ad; --line:#2c313a; --panel:#15171c; }
+  html[data-theme="dark"] body{ background:#15171c; }
+  html[data-theme="dark"] .main{ background:#15171c; }
+  html[data-theme="dark"] .top{ background:#1f232b; border-color:#2c313a; }
+  html[data-theme="dark"] .card{ background:#1f232b; box-shadow:0 1px 6px rgba(0,0,0,.5); }
+  html[data-theme="dark"] .lessonbody p, html[data-theme="dark"] .lessonbody li, html[data-theme="dark"] .lessonbody ol li{ color:#c3c9d2; }
+  html[data-theme="dark"] .lessonbody h3{ color:var(--ink); }
+  html[data-theme="dark"] .lessonbody .note{ background:#20283d; color:#c9d4ec; }
+  html[data-theme="dark"] .lessonbody .empty{ background:#1f232b; border-color:#2c313a; color:#9aa2ad; }
+  html[data-theme="dark"] .lessonbody .quiz{ background:#1b1e25; border-color:#2c313a; }
+  html[data-theme="dark"] .lessonbody .qaopt{ color:#c3c9d2; }
+  html[data-theme="dark"] .lessonbody .qa[type=text], html[data-theme="dark"] .lessonbody textarea.qa{ background:#1f232b; color:var(--ink); border-color:#2c313a; }
+  html[data-theme="dark"] .modal-card{ background:#1f232b; color:var(--ink); }
 </style>
+<script>try{ if(localStorage.getItem("takeoff_theme")==="dark") document.documentElement.setAttribute("data-theme","dark"); }catch(e){}</script>
 </head>
 <body>
   <header class="top">
@@ -218,36 +238,74 @@ try{ const p = session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/"); const 
 
 /* active-time tracking: count seconds only while the tab is actually visible */
 let baseSeconds = 0, sessionSeconds = 0;
+let lessonSeconds = {};   /* cumulative active time per lesson title (loaded from server, counts up live) */
 const totalSeconds = () => baseSeconds + sessionSeconds;
-setInterval(() => { if(document.visibilityState === "visible") sessionSeconds++; }, 1000);
+setInterval(() => {
+  if(document.visibilityState !== "visible") return;
+  sessionSeconds++;
+  const nm = LESSONS[current] ? LESSONS[current].name : "";
+  if(nm) lessonSeconds[nm] = (lessonSeconds[nm] || 0) + 1;
+}, 1000);
 let PKEY = "", done = new Set(), current = 0, submissions = {};
+let scrollPct = 0;              /* how far through the CURRENT lesson the reader has scrolled (0..1) */
+const collapsedSecs = new Set(); /* section names the reader has collapsed */
 function cacheLocal(){ try{ localStorage.setItem(PKEY, JSON.stringify({ done:[...done], current })); }catch(e){} }
 function saveProg(){
   cacheLocal();
   if(CONFIG.apiBase && session){
     fetch(CONFIG.apiBase + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current, seconds:totalSeconds() })
+      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current, seconds:totalSeconds(), lessonSeconds })
     }).catch(()=>{});
   }
 }
 
 const lessonsEl = document.getElementById("lessons");
-const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0f1b4c" stroke-width="3.2"><path d="M5 13l4 4L19 7"/></svg>';
+const RING_C = 81.68;  /* circumference of the progress ring (2·π·13) */
+const IC_LINES = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+const IC_QUIZ  = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5"/><circle cx="11.9" cy="16.3" r=".9" fill="currentColor" stroke="none"/></svg>';
+/* a lesson is an "assessment" if it holds a quiz block, or is named like one */
+function isAssessment(name){
+  const b = (LESSON_CONTENT[name] && LESSON_CONTENT[name].blocks) || [];
+  return b.some(x => x.type === "quiz") || /assessment|exam|\bquiz\b|\btest\b/i.test(name);
+}
+/* ring fill: completed lessons are full, the current lesson tracks scroll, others are empty */
+function ringOffset(i){
+  if(done.has(i)) return 0;
+  if(i === current) return RING_C * (1 - scrollPct);
+  return RING_C;
+}
+function ringHTML(i){
+  return `<span class="ring"><svg viewBox="0 0 32 32">`
+    + `<circle class="rbg" cx="16" cy="16" r="13"/>`
+    + `<circle class="rfg" cx="16" cy="16" r="13" transform="rotate(-90 16 16)" style="stroke-dashoffset:${ringOffset(i)}"/>`
+    + `</svg></span>`;
+}
 function renderLessons(){
   let gi = -1;
-  lessonsEl.innerHTML = SECTIONS.map(s=>`
-    <div class="sec">
-      <div class="st"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>${s.name}</div>
-      ${s.lessons.map(l=>{ gi++; const i=gi; return `
-        <div class="les ${i===current?'on':''}" data-idx="${i}">
-          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <span class="nm">${l}</span><span class="ck ${done.has(i)?'done':''}">${done.has(i)?CHECK:''}</span>
-        </div>`; }).join("")}
-    </div>`).join("");
+  lessonsEl.innerHTML = SECTIONS.map((s,si)=>{
+    const collapsed = collapsedSecs.has(s.name) ? " collapsed" : "";
+    const items = s.lessons.map(l=>{ gi++; const i=gi; const assess = isAssessment(l); return `
+        <div class="les ${i===current?'on':''}${assess?' assess':''}" data-idx="${i}">
+          ${assess ? IC_QUIZ : IC_LINES}
+          <span class="nm">${esc(l)}</span>${ringHTML(i)}
+        </div>`; }).join("");
+    return `
+    <div class="sec${collapsed}" data-sec="${si}">
+      <div class="st"><svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>${esc(s.name)}</div>
+      <div class="sec-items">${items}</div>
+    </div>`; }).join("");
 }
+/* live-update just the current lesson's ring as the reader scrolls (no full re-render) */
+function updateCurrentRing(){
+  const el = lessonsEl.querySelector(`.les[data-idx="${current}"] .rfg`);
+  if(el) el.style.strokeDashoffset = ringOffset(current);
+}
+/* drop any completed indices that no longer point at a real lesson (e.g. a module shrank) */
+function clampDone(){ if(TOTAL) done = new Set([...done].filter(i => i >= 0 && i < TOTAL)); }
 function renderProgress(){
-  const pct = TOTAL ? Math.round((done.size / TOTAL) * 100) : 0;
+  clampDone();
+  const pct = TOTAL ? Math.min(100, Math.round((done.size / TOTAL) * 100)) : 0;
   document.getElementById("pctLabel").textContent = pct + "% COMPLETE";
   document.getElementById("sbar").style.width = pct + "%";
   document.getElementById("bbar").style.width = pct + "%";
@@ -255,8 +313,12 @@ function renderProgress(){
 function goTo(i){
   if(!TOTAL) return;
   current = Math.max(0, Math.min(TOTAL-1, i));
+  scrollPct = 0;
   document.getElementById("lessonTitle").textContent = LESSONS[current].name;
   renderLessons(); renderProgress(); renderLessonView(); saveProg();
+  const m = document.querySelector(".main"); if(m) m.scrollTop = 0;
+  /* after content paints, re-measure so short (non-scrolling) lessons fill their ring */
+  setTimeout(measureScroll, 40);
 }
 /* ---- mock fallback content (used only when a module has no authored lessons) ---- */
 const MOCK_CONTENT = {
@@ -286,9 +348,17 @@ const MOCK_CONTENT = {
 function buildModel(lessons){
   if(Array.isArray(lessons) && lessons.length){
     authored = true;
-    SECTIONS = [{ name: moduleName.toUpperCase(), lessons: lessons.map(l => l.title || "Untitled lesson") }];
     LESSON_CONTENT = {};
-    lessons.forEach(l => { LESSON_CONTENT[l.title || "Untitled lesson"] = { blocks: l.blocks || [] }; });
+    SECTIONS = [];
+    let cur = null;
+    const fallback = moduleName.toUpperCase();
+    lessons.forEach(l => {
+      const title = l.title || "Untitled lesson";
+      const sec = (l.section || "").trim() || fallback;
+      if(!cur || cur.name !== sec){ cur = { name: sec, lessons: [] }; SECTIONS.push(cur); }
+      cur.lessons.push(title);
+      LESSON_CONTENT[title] = { blocks: l.blocks || [] };
+    });
   } else {
     authored = false;
     SECTIONS = MOCK_SECTIONS;
@@ -328,12 +398,29 @@ function questionHTML(q, qi, qzid){
   }
   return `<div class="qq"><div class="qp">${qi+1}. ${esc(q.prompt||"")}</div>${inputs}</div>`;
 }
+/* keep only a safe subset of formatting tags from admin-authored rich text */
+function sanitizeRich(html){
+  const ok = { B:1, STRONG:1, I:1, EM:1, U:1, S:1, A:1, BR:1, SPAN:1, P:1, DIV:1 };
+  const tmp = document.createElement("div"); tmp.innerHTML = html || "";
+  (function walk(node){
+    [...node.childNodes].forEach(n=>{
+      if(n.nodeType !== 1) return;
+      walk(n);
+      if(!ok[n.tagName]){ while(n.firstChild) node.insertBefore(n.firstChild, n); node.removeChild(n); return; }
+      [...n.attributes].forEach(a=>{ if(!(n.tagName==="A" && a.name==="href")) n.removeAttribute(a.name); });
+      if(n.tagName==="A"){ const h = n.getAttribute("href")||""; if(!/^(https?:|mailto:)/i.test(h)) n.removeAttribute("href"); else { n.setAttribute("target","_blank"); n.setAttribute("rel","noopener"); } }
+    });
+  })(tmp);
+  return tmp.innerHTML;
+}
+/* body text that may carry formatting: prefer rich html, fall back to plain text */
+function richText(b){ return b.html != null ? sanitizeRich(b.html) : esc(b.text != null ? b.text : (b.t||"")).replace(/\n/g,"<br>"); }
 function blockHTML(b){
   const txt = b.text != null ? b.text : (b.t || "");
   if(b.type==="lead") return `<div class="lead">${esc(txt)}</div>`;
   if(b.type==="h")    return `<h3>${esc(txt)}</h3>`;
-  if(b.type==="p")    return `<p>${esc(txt).replace(/\n/g,"<br>")}</p>`;
-  if(b.type==="note") return `<div class="note">${esc(txt).replace(/\n/g,"<br>")}</div>`;
+  if(b.type==="p")    return `<p>${richText(b)}</p>`;
+  if(b.type==="note") return `<div class="note">${richText(b)}</div>`;
   if(b.type==="list") return `<ul>${(b.items||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
   if(b.type==="olist")return `<ol>${(b.items||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
   if(b.type==="img")  return b.src ? `<img class="limg" src="${b.src}" alt="">` : "";
@@ -443,12 +530,33 @@ function renderLessonView(){
   }
 }
 
-lessonsEl.addEventListener("click", e => { const les = e.target.closest(".les"); if(les) goTo(+les.dataset.idx); });
+lessonsEl.addEventListener("click", e => {
+  const st = e.target.closest(".st");
+  if(st){ const sec = st.closest(".sec"); const name = SECTIONS[+sec.dataset.sec].name;
+    sec.classList.toggle("collapsed");
+    if(sec.classList.contains("collapsed")) collapsedSecs.add(name); else collapsedSecs.delete(name);
+    return; }
+  const les = e.target.closest(".les"); if(les) goTo(+les.dataset.idx);
+});
+
+/* ---- scroll-driven progress: fill the current lesson's ring as the reader scrolls ---- */
+function measureScroll(){
+  const m = document.querySelector(".main");
+  if(!m || !TOTAL) return;
+  const max = m.scrollHeight - m.clientHeight;
+  scrollPct = max < 8 ? 1 : Math.max(0, Math.min(1, m.scrollTop / max));
+  updateCurrentRing();
+  /* reaching the end of a scrollable lesson marks it complete and locks the ring full */
+  if(max >= 8 && scrollPct >= 0.985 && !done.has(current)){
+    done.add(current); renderLessons(); renderProgress(); cacheLocal(); saveProg();
+  }
+}
 
 function startUI(){
   renderLessons(); renderProgress();
   document.getElementById("lessonTitle").textContent = LESSONS[current] ? LESSONS[current].name : moduleName;
   renderLessonView();
+  setTimeout(measureScroll, 40);
   loadRemote();
 }
 
@@ -463,10 +571,11 @@ function loadRemote(){
       done = new Set(j.progress.done || []);
       current = Math.min(j.progress.current || 0, Math.max(0, TOTAL-1));
       baseSeconds = Number(j.progress.seconds) || 0;
+      lessonSeconds = j.progress.lessonSeconds || {};
       submissions = j.progress.submissions || {};
       renderLessons(); renderProgress();
       document.getElementById("lessonTitle").textContent = LESSONS[current] ? LESSONS[current].name : moduleName;
-      renderLessonView(); cacheLocal();
+      renderLessonView(); cacheLocal(); setTimeout(measureScroll, 40);
     }
   }).catch(()=>{});
 }
@@ -534,6 +643,8 @@ function showModal(msg){ document.getElementById("modalText").textContent = msg;
 document.getElementById("modalOk").addEventListener("click", ()=> modal.classList.remove("open"));
 modal.addEventListener("click", e => { if(e.target === modal) modal.classList.remove("open"); });
 const mainEl = document.querySelector(".main");
+mainEl.addEventListener("scroll", measureScroll, { passive:true });
+window.addEventListener("resize", measureScroll);
 document.getElementById("continue").addEventListener("click", ()=>{
   if(!TOTAL) return;
   done.add(current);

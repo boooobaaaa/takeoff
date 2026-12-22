@@ -36,7 +36,7 @@
   .topbar .ghost{ background:#26315f; color:#dfe4f4; }
   .topbar .save{ background:var(--accent); color:#fff; }
   .topbar .msg{ color:#b9f5c9; font-size:13px; min-width:40px; }
-  .wrap{ max-width:900px; margin:0 auto; padding:26px 26px 70px; }
+  .wrap{ max-width:1120px; margin:0 auto; padding:26px 26px 70px; }
   .tabs{ display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
   .tabs button{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 16px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--muted); }
   .tabs button.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
@@ -74,7 +74,7 @@
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:22px 52px minmax(150px,1fr) 128px 166px 98px auto auto; gap:11px; align-items:center; margin-bottom:12px; }
+  .mod{ display:grid; grid-template-columns:20px 50px minmax(130px,1fr) 120px 158px 92px auto 44px; gap:10px; align-items:center; margin-bottom:12px; }
   .evy{ display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); cursor:pointer; user-select:none; white-space:nowrap; }
   .evyInput{ appearance:none; -webkit-appearance:none; width:20px; height:20px; border:2px solid #c7ccd6; border-radius:6px; cursor:pointer; position:relative; margin:0; flex:0 0 auto; transition:border-color .12s, background .12s; }
   .evyInput:hover{ border-color:var(--accent); }
@@ -145,6 +145,9 @@
   .lcard-hd .ltitle{ flex:1; font-weight:600; height:40px; border:1px solid var(--line); border-radius:8px; padding:0 12px; font-family:inherit; font-size:15px; }
   .lcard-hd .mv{ background:#eef0f4; border:none; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:15px; color:#333; }
   .lcard-hd .rm{ background:#fde8e8; color:#c0392b; border:none; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:18px; line-height:1; }
+  .lcard-sec{ display:flex; align-items:center; gap:10px; margin:-4px 0 12px; }
+  .lcard-sec label{ font-size:12px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); flex:0 0 auto; }
+  .lcard-sec input{ flex:1; height:34px; border:1px solid var(--line); border-radius:8px; padding:0 11px; font-family:inherit; font-size:13px; color:var(--ink); }
   .blk{ border:1px solid var(--line); border-radius:9px; padding:10px 12px; margin-bottom:10px; background:#fafbfc; }
   .blk-hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
   .blk-hd .ty{ font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); }
@@ -154,6 +157,14 @@
   .blk textarea{ min-height:62px; resize:vertical; }
   .blk .limgprev{ max-width:220px; border-radius:7px; display:block; margin-bottom:8px; cursor:pointer; }
   .blk .btn2{ background:#eef0f4; border:none; border-radius:7px; padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .rtbar{ display:flex; gap:4px; margin-bottom:6px; }
+  .rtbar .rtb{ min-width:30px; height:30px; padding:0 7px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; font-size:13px; color:#333; font-family:inherit; line-height:1; }
+  .rtbar .rtb:hover{ background:#eef0f4; }
+  .rted{ width:100%; min-height:62px; font-family:inherit; font-size:14px; line-height:1.55; padding:9px 11px; border:1px solid var(--line); border-radius:7px; box-sizing:border-box; background:#fff; color:var(--ink); }
+  .rted:focus{ outline:2px solid var(--accent); outline-offset:-1px; }
+  .rted.is-note{ background:#eef3ff; border-color:#cdddff; }
+  .rted:empty:before{ content:attr(data-ph); color:#9aa2ad; }
+  .rted a{ color:var(--accent); }
   .addblk{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
   .addblk button{ background:#eef0f4; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
   .addblk button:hover{ background:#e2e5ec; }
@@ -177,8 +188,10 @@
   .qpts input{ width:56px; height:32px; border:1px solid var(--line); border-radius:6px; padding:0 8px; font-family:inherit; }
   .qdel{ background:#fde8e8; color:#c0392b; border:none; border-radius:6px; padding:7px 12px; font-size:12px; cursor:pointer; font-family:inherit; }
   .qcard textarea{ width:100%; min-height:46px; resize:vertical; font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; box-sizing:border-box; margin-bottom:8px; }
+  .qmark-hd{ font-size:11px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
   .qopts{ display:flex; flex-direction:column; gap:7px; margin-bottom:8px; }
-  .qopt{ display:flex; align-items:center; gap:9px; }
+  .qopt{ display:flex; align-items:center; gap:9px; padding:4px 7px; border-radius:7px; border:1px solid transparent; }
+  .qopt.correct{ background:#e9f8ef; border-color:#bfe8cf; }
   .qopt input[type=text]{ flex:1; height:34px; border:1px solid var(--line); border-radius:6px; padding:0 10px; font-family:inherit; font-size:13px; }
   .qopt-fixed{ flex:1; font-size:14px; }
   .qoptdel{ background:none; border:none; color:var(--muted); cursor:pointer; font-size:17px; line-height:1; }
@@ -216,6 +229,7 @@
         <button data-t="progress">Staff Progress</button>
         <button data-t="grading">Grading</button>
         <button data-t="staff">Staff History</button>
+        <button data-t="stats">Statistics</button>
         <button data-t="logs">Audit Log</button>
         <button data-t="publish">Publishing &amp; Settings</button>
       </div>
@@ -283,6 +297,16 @@
           <div class="acts"><button class="btn" id="refreshStaff">Refresh</button></div>
           <div id="staffMsg" class="hint" style="margin-top:12px"></div>
           <div id="staffList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="p-stats">
+        <div class="block">
+          <h3>Statistics</h3>
+          <div class="hint" style="margin-bottom:14px">Active time spent on each module and lesson — a per-person breakdown and the team average. Time counts only while the lesson page is actually open and in focus. Unlocked by your GitHub token (Publishing &amp; Settings tab).</div>
+          <div class="acts"><button class="btn" id="refreshStats">Refresh</button></div>
+          <div id="statsMsg" class="hint" style="margin-top:12px"></div>
+          <div id="statsBody" style="margin-top:14px"></div>
         </div>
       </div>
 
@@ -414,6 +438,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   if(b.dataset.t === "progress") loadProgress();
   if(b.dataset.t === "grading") loadGrading();
   if(b.dataset.t === "staff") loadStaffHistory();
+  if(b.dataset.t === "stats") loadStats();
   if(b.dataset.t === "logs") loadLogs();
 }));
 
@@ -461,6 +486,56 @@ function renderStaffHistory(staff){
   }).join("");
 }
 document.getElementById("staffList").addEventListener("click", e=>{ const hd=e.target.closest(".stafftoggle"); if(hd) hd.closest(".staffcard").classList.toggle("collapsed"); });
+
+/* ---------- statistics: time spent per module / lesson ---------- */
+document.getElementById("refreshStats").addEventListener("click", loadStats);
+function avgOf(nums){ const v=nums.filter(n=>n>0); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : 0; }
+async function loadStats(){
+  const msg=document.getElementById("statsMsg"), body=document.getElementById("statsBody");
+  if(!hasToken()){ msg.textContent="Add your GitHub token in the Publishing & Settings tab first."; body.innerHTML=""; return; }
+  msg.textContent="Loading…"; body.innerHTML="";
+  try{
+    const r=await fetch(API_BASE+"/progress",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"all",...adminCreds()})});
+    const j=await r.json();
+    if(!j.ok){ msg.textContent=(j.error&&j.error.indexOf("unauthorized")===0)?("Access denied — "+j.error.replace("unauthorized: ","")):("Error: "+(j.error||"unknown")); return; }
+    renderStats(j.staff||[]);
+  }catch(e){ msg.textContent="Couldn't reach the progress function."; }
+}
+function renderStats(staff){
+  const msg=document.getElementById("statsMsg"), body=document.getElementById("statsBody");
+  /* module order from content.json, then any extra modules found in the data */
+  const order=(content.modules||[]).map(m=>m.title).filter(Boolean);
+  const seen=new Set(order);
+  staff.forEach(s=>Object.keys(s.modules||{}).forEach(t=>{ if(!seen.has(t)){ seen.add(t); order.push(t); } }));
+  const tracked=order.filter(t=>staff.some(s=>(s.modules||{})[t]));
+  msg.textContent = tracked.length ? `${tracked.length} module${tracked.length===1?"":"s"} with activity · ${staff.length} staff.` : "No time has been recorded yet.";
+  if(!tracked.length){ body.innerHTML=""; return; }
+  body.innerHTML = tracked.map(title=>{
+    const entries = staff.map(s=>({ name:s.name||s.uid, uid:s.uid, pm:(s.modules||{})[title] })).filter(x=>x.pm);
+    const modAvg = avgOf(entries.map(x=>x.pm.seconds||0));
+    /* lesson order from content.json if available, else union of recorded lessons */
+    const cm=(content.modules||[]).find(m=>m.title===title);
+    let lessons = cm && Array.isArray(cm.lessons) ? cm.lessons.map(l=>l.title||"Untitled lesson") : [];
+    const extra=new Set(); entries.forEach(x=>Object.keys(x.pm.lessonSeconds||{}).forEach(k=>{ if(!lessons.includes(k)) extra.add(k); }));
+    lessons = lessons.concat([...extra]);
+    const lessonRows = lessons.map(ln=>{
+      const times = entries.map(x=>(x.pm.lessonSeconds||{})[ln]||0);
+      const withTime = times.filter(t=>t>0).length;
+      return `<tr><td>${esc(ln)}</td><td>${withTime?fmtDur(avgOf(times)):"—"}</td><td>${fmtDur(times.reduce((a,b)=>a+b,0))}</td><td>${withTime}/${entries.length}</td></tr>`;
+    }).join("");
+    const staffRows = entries.slice().sort((a,b)=>(b.pm.seconds||0)-(a.pm.seconds||0)).map(x=>{
+      const total=x.pm.total||0, dn=(x.pm.done||[]).length;
+      return `<tr><td>${esc(x.name)}</td><td>${fmtDur(x.pm.seconds)}</td><td>${total?dn+"/"+total:"—"}</td></tr>`;
+    }).join("");
+    const lessonTbl = lessons.length ? `<div class="subttl">Average time per lesson</div><table class="ptbl"><thead><tr><th>Lesson</th><th>Avg time</th><th>Total</th><th>Staff</th></tr></thead><tbody>${lessonRows}</tbody></table>` : "";
+    const staffTbl = `<div class="subttl">By staff member</div><table class="ptbl"><thead><tr><th>Staff</th><th>Time in module</th><th>Lessons done</th></tr></thead><tbody>${staffRows}</tbody></table>`;
+    return `<div class="staffcard collapsed">
+      <div class="staffhd stafftoggle"><div class="sh-left"><span class="chev">▸</span><span><strong>${esc(title)}</strong> <span class="sub">${entries.length} staff · avg ${modAvg?fmtDur(modAvg):"—"} per person</span></span></div></div>
+      <div class="staffbody">${lessonTbl}<div style="height:16px"></div>${staffTbl}</div>
+    </div>`;
+  }).join("");
+}
+document.getElementById("statsBody").addEventListener("click", e=>{ const hd=e.target.closest(".stafftoggle"); if(hd) hd.closest(".staffcard").classList.toggle("collapsed"); });
 
 /* ---------- audit log ---------- */
 document.getElementById("refreshLogs").addEventListener("click", loadLogs);
@@ -760,11 +835,38 @@ function closeLessons(){ document.getElementById("lmodal").classList.remove("ope
 document.getElementById("lmClose").addEventListener("click", closeLessons);
 document.getElementById("lmAddLesson").addEventListener("click", ()=>{ content.modules[lmIndex].lessons.push({ title:"New lesson", blocks:[] }); renderLm(); });
 
+/* keep only a safe subset of formatting tags from the rich editor */
+function sanitizeRich(html){
+  const ok = { B:1, STRONG:1, I:1, EM:1, U:1, S:1, A:1, BR:1, SPAN:1, P:1, DIV:1 };
+  const tmp = document.createElement("div"); tmp.innerHTML = html || "";
+  (function walk(node){
+    [...node.childNodes].forEach(n=>{
+      if(n.nodeType !== 1) return;
+      walk(n);
+      if(!ok[n.tagName]){ while(n.firstChild) node.insertBefore(n.firstChild, n); node.removeChild(n); return; }
+      [...n.attributes].forEach(a=>{ if(!(n.tagName==="A" && a.name==="href")) n.removeAttribute(a.name); });
+      if(n.tagName==="A"){ const h=n.getAttribute("href")||""; if(!/^(https?:|mailto:)/i.test(h)) n.removeAttribute("href"); }
+    });
+  })(tmp);
+  return tmp.innerHTML;
+}
 function blockEditor(b, li, bi){
   const label = BLK_LABEL[b.type] || b.type;
   let inner = "";
   if(b.type==="h") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="text" value="${(b.text||'').replace(/"/g,'&quot;')}" placeholder="Heading text">`;
-  else if(b.type==="p" || b.type==="note") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="text" placeholder="${b.type==='note'?'Highlighted note…':'Paragraph text…'}">${(b.text||'').replace(/</g,'&lt;')}</textarea>`;
+  else if(b.type==="p" || b.type==="note"){
+    const content = b.html != null ? b.html : (b.text||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'<br>');
+    inner = `<div class="rtbar">
+        <button type="button" class="rtb" data-cmd="bold" title="Bold"><b>B</b></button>
+        <button type="button" class="rtb" data-cmd="italic" title="Italic"><i>I</i></button>
+        <button type="button" class="rtb" data-cmd="underline" title="Underline"><u>U</u></button>
+        <button type="button" class="rtb" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+        <button type="button" class="rtb" data-cmd="link" title="Add link">🔗</button>
+        <button type="button" class="rtb" data-cmd="unlink" title="Remove link">⌫🔗</button>
+        <button type="button" class="rtb" data-cmd="removeFormat" title="Clear formatting">⨯</button>
+      </div>
+      <div class="rted ${b.type==='note'?'is-note':''}" contenteditable="true" data-l="${li}" data-b="${bi}" data-ph="${b.type==='note'?'Highlighted note…':'Paragraph text…'}">${content}</div>`;
+  }
   else if(b.type==="list" || b.type==="olist") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="items" placeholder="One ${b.type==='olist'?'item':'bullet'} per line">${(b.items||[]).join("\n").replace(/</g,'&lt;')}</textarea>`;
   else if(b.type==="img") inner = `${b.src?`<img class="limgprev" data-act="setimg" data-l="${li}" data-b="${bi}" src="${b.src}">`:''}<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">${b.src?'Replace image':'Upload image'}</button>`;
   else if(b.type==="video") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or video URL (e.g. https://youtu.be/…)">`;
@@ -792,17 +894,18 @@ function questionEditor(q, li, bi, qi){
   } else {
     const opts = q.type==="tf" ? ["True","False"] : (q.options||[]);
     const rows = opts.map((o, oi) => {
+      const isCorr = q.type==="ms" ? (q.answers||[]).includes(oi) : q.answer===oi;
       const mark = q.type==="ms"
-        ? `<input type="checkbox" class="qcorrectm" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" ${(q.answers||[]).includes(oi)?'checked':''}>`
-        : `<input type="radio" name="cor-${li}-${bi}-${qi}" class="qcorrect" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" ${q.answer===oi?'checked':''}>`;
+        ? `<input type="checkbox" class="qcorrectm" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" ${isCorr?'checked':''}>`
+        : `<input type="radio" name="cor-${li}-${bi}-${qi}" class="qcorrect" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" ${isCorr?'checked':''}>`;
       const txt = q.type==="tf"
         ? `<span class="qopt-fixed">${o}</span>`
         : `<input type="text" class="qof" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}" value="${(o||'').replace(/"/g,'&quot;')}" placeholder="Option ${oi+1}">`;
       const del = q.type==="tf" ? "" : `<button class="qoptdel" data-act="delopt" data-l="${li}" data-b="${bi}" data-q="${qi}" data-o="${oi}">×</button>`;
-      return `<div class="qopt">${mark}${txt}${del}</div>`;
+      return `<div class="qopt${isCorr?' correct':''}">${mark}${txt}${del}</div>`;
     }).join("");
     const addOpt = q.type==="tf" ? "" : `<button class="btn2" data-act="addopt" data-l="${li}" data-b="${bi}" data-q="${qi}">+ Option</button>`;
-    body = `<div class="qopts">${rows}</div>${addOpt}<div class="hint">${q.type==="ms"?"Tick every correct option.":"Choose the correct option."}</div>`;
+    body = `<div class="qmark-hd">${q.type==="ms"?"Tick every correct answer":"Select the correct answer"} — graded automatically</div><div class="qopts">${rows}</div>${addOpt}`;
   }
   return `<div class="qcard">
     <div class="qcard-hd">${typeSel}<span class="qsp"></span>
@@ -817,7 +920,9 @@ function renderLm(){
   const L = content.modules[lmIndex].lessons;
   const body = document.getElementById("lmBody");
   if(!L.length){ body.innerHTML = `<div class="hint">No lessons yet — click “+ Add lesson” below to create the first one.</div>`; return; }
-  body.innerHTML = L.map((les, li) => `
+  const secNames = [...new Set(L.map(x=>(x.section||"").trim()).filter(Boolean))];
+  const datalist = `<datalist id="secnames">${secNames.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join("")}</datalist>`;
+  body.innerHTML = datalist + L.map((les, li) => `
     <div class="lcard" data-l="${li}">
       <div class="lcard-hd">
         <span class="grip lgrip" draggable="true" title="Drag to reorder">⠿</span>
@@ -825,6 +930,10 @@ function renderLm(){
         <button class="mv" data-act="lup" data-l="${li}" title="Move up">↑</button>
         <button class="mv" data-act="ldown" data-l="${li}" title="Move down">↓</button>
         <button class="rm" data-act="ldel" data-l="${li}" title="Delete lesson">×</button>
+      </div>
+      <div class="lcard-sec">
+        <label>Section</label>
+        <input type="text" class="lsection" data-l="${li}" list="secnames" value="${(les.section||'').replace(/"/g,'&quot;')}" placeholder="Group heading — lessons sharing it collapse together (e.g. Introduction)">
       </div>
       ${(les.blocks||[]).map((b, bi) => blockEditor(b, li, bi)).join("")}
       <div class="addblk">${Object.keys(BLK_LABEL).map(t=>`<button data-act="addblk" data-l="${li}" data-ty="${t}">+ ${BLK_LABEL[t]}</button>`).join("")}</div>
@@ -840,7 +949,9 @@ lmBody.addEventListener("dragend", ()=>{ lesDrag=-1; lmBody.querySelectorAll(".d
 lmBody.addEventListener("input", e => {
   const t = e.target; if(lmIndex<0) return;
   const L = content.modules[lmIndex].lessons;
+  if(t.classList.contains("rted")){ const blk=L[+t.dataset.l].blocks[+t.dataset.b]; blk.html=sanitizeRich(t.innerHTML); blk.text=t.textContent; return; }
   if(t.classList.contains("ltitle")){ L[+t.dataset.l].title = t.value; return; }
+  if(t.classList.contains("lsection")){ L[+t.dataset.l].section = t.value; return; }
   if(t.classList.contains("qtitle")){ L[+t.dataset.l].blocks[+t.dataset.b].title = t.value; return; }
   if(t.classList.contains("qof")){ L[+t.dataset.l].blocks[+t.dataset.b].questions[+t.dataset.q].options[+t.dataset.o] = t.value; return; }
   if(t.classList.contains("qf")){
@@ -867,13 +978,29 @@ lmBody.addEventListener("change", e => {
     if(q.type==="tf" && typeof q.answer!=="number") q.answer=0;
     renderLm(); return;
   }
-  if(t.classList.contains("qcorrect")){ q.answer = +t.dataset.o; return; }
+  if(t.classList.contains("qcorrect")){ q.answer = +t.dataset.o;
+    const card = t.closest(".qcard"); if(card){ card.querySelectorAll(".qopts .qopt").forEach(r=>r.classList.remove("correct")); const row=t.closest(".qopt"); if(row) row.classList.add("correct"); }
+    return; }
   if(t.classList.contains("qcorrectm")){
     q.answers = q.answers || []; const o = +t.dataset.o;
     if(t.checked){ if(!q.answers.includes(o)) q.answers.push(o); } else { q.answers = q.answers.filter(x=>x!==o); }
+    const row=t.closest(".qopt"); if(row) row.classList.toggle("correct", t.checked);
     return;
   }
   if(t.classList.contains("qmulti")){ q.multiline = t.checked; return; }
+});
+/* keep the editor's text selection when a formatting button is pressed */
+lmBody.addEventListener("mousedown", e => { if(e.target.closest(".rtb")) e.preventDefault(); });
+/* rich-text formatting buttons */
+lmBody.addEventListener("click", e => {
+  const rtb = e.target.closest(".rtb"); if(!rtb || lmIndex<0) return;
+  const ed = rtb.closest(".blk").querySelector(".rted"); if(!ed) return;
+  ed.focus();
+  const cmd = rtb.dataset.cmd;
+  if(cmd==="link"){ const url = prompt("Link URL (https://…):",""); if(url) document.execCommand("createLink", false, url.trim()); }
+  else document.execCommand(cmd, false, null);
+  const blk = content.modules[lmIndex].lessons[+ed.dataset.l].blocks[+ed.dataset.b];
+  blk.html = sanitizeRich(ed.innerHTML); blk.text = ed.textContent;
 });
 lmBody.addEventListener("click", e => {
   const btn = e.target.closest("[data-act]"); if(!btn || lmIndex<0) return;

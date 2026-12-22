@@ -84,7 +84,27 @@
   .search input{
     width:100%; height:52px; border:none; border-radius:8px; padding:0 20px 0 50px;
     font-size:16px; font-family:inherit; outline:none; box-shadow:0 4px 18px rgba(30,50,80,.14);
+    background:var(--card); color:var(--ink);
   }
+  /* ---------- dark mode ---------- */
+  html[data-theme="dark"]{ --ink:#e8eaee; --muted:#9aa2ad; --page:#15171c; --card:#1f232b; --line:#2c313a; --accent:#b69cff; }
+  html[data-theme="dark"] .hero{ background:linear-gradient(180deg,#1b2740 0%,#171b24 60%,#15171c 100%); }
+  html[data-theme="dark"] .hero::before, html[data-theme="dark"] .hero::after{ background:rgba(255,255,255,.04); }
+  html[data-theme="dark"] .hero-top a{ color:#aab6c6; }
+  html[data-theme="dark"] .menu{ background:var(--card); }
+  html[data-theme="dark"] .sect h3{ color:var(--ink); }
+  html[data-theme="dark"] .avatar{ background:#2a2f38; }
+  html[data-theme="dark"] .course .status.due{ color:#ff7a6b; }
+  html[data-theme="dark"] .course .status.done{ color:#4fd6a0; }
+  html[data-theme="dark"] .card, html[data-theme="dark"] .course{ box-shadow:0 1px 3px rgba(0,0,0,.5); }
+  html[data-theme="dark"] .search input{ box-shadow:0 4px 18px rgba(0,0,0,.4); }
+  /* dark-mode toggle switch in the menu */
+  .menu-row{ display:flex; align-items:center; justify-content:space-between; padding:11px 14px; border-radius:7px; font-size:15px; cursor:pointer; gap:14px; }
+  .menu-row:hover{ background:var(--page); }
+  .sw{ width:40px; height:23px; border-radius:12px; background:#c7ccd6; position:relative; transition:background .15s; flex:0 0 auto; }
+  .sw .knob{ position:absolute; top:2px; left:2px; width:19px; height:19px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+  html[data-theme="dark"] .sw{ background:var(--accent); }
+  html[data-theme="dark"] .sw .knob{ left:18px; }
   .search svg{ position:absolute; left:18px; top:16px; width:20px; height:20px; color:var(--muted); }
 
   /* ---------- content ---------- */
@@ -167,6 +187,7 @@
     .content{ grid-template-columns:1fr; margin-top:-60px; }
   }
 </style>
+<script>try{ if(localStorage.getItem("takeoff_theme")==="dark") document.documentElement.setAttribute("data-theme","dark"); }catch(e){}</script>
 </head>
 <body>
   <!-- top bar -->
@@ -186,6 +207,7 @@
     </div>
     <nav class="menu" id="menu">
       <a href="dashboard.html">Home</a>
+      <div class="menu-row" id="darkToggle"><span>Dark mode</span><span class="sw"><span class="knob"></span></span></div>
       <a href="#" id="logout">Log out</a>
     </nav>
   </header>
@@ -293,6 +315,11 @@ document.getElementById("greeting").textContent =
 /* ---- menu + logout ---- */
 const menu = document.getElementById("menu");
 document.getElementById("menuBtn").addEventListener("click", () => menu.classList.toggle("open"));
+document.getElementById("darkToggle").addEventListener("click", () => {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  if(dark){ document.documentElement.removeAttribute("data-theme"); localStorage.setItem("takeoff_theme","light"); }
+  else { document.documentElement.setAttribute("data-theme","dark"); localStorage.setItem("takeoff_theme","dark"); }
+});
 document.addEventListener("click", e => { if(!e.target.closest(".tools") && !e.target.closest(".menu")) menu.classList.remove("open"); });
 document.getElementById("logout").addEventListener("click", e => {
   e.preventDefault(); sessionStorage.removeItem("takeoff_session"); location.replace(CONFIG.loginUrl);
