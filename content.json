@@ -20,6 +20,15 @@
       "thumb": "",
       "lessons": [
         {
+          "title": "Introduction",
+          "blocks": [
+            {
+              "type": "video",
+              "url": "https://youtu.be/vcl6tFwqOEc"
+            }
+          ]
+        },
+        {
           "title": "New lesson",
           "blocks": []
         }
