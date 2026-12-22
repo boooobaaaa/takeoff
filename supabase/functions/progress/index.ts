@@ -156,6 +156,7 @@ async function listAll(at: string): Promise<Array<Record<string, unknown>>> {
 // ---------- handler ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
 
   let body: any;
@@ -293,4 +294,9 @@ Deno.serve(async (req) => {
   }
 
   return json({ ok: false, error: "unknown action" }, 400);
+  } catch (e) {
+    // Always answer with CORS headers so the browser shows the real error
+    // instead of a generic "couldn't reach the server".
+    return json({ ok: false, error: "server error: " + ((e && (e as any).message) ? (e as any).message : String(e)) }, 500);
+  }
 });
