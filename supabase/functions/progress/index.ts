@@ -58,7 +58,7 @@ async function hmac(data: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
   return b64url(new Uint8Array(sig));
 }
-async function verifySession(token: string): Promise<{ uid: string } | null> {
+async function verifySession(token: string): Promise<{ uid: string; un: string; nick: string } | null> {
   if (!token || !token.includes(".")) return null;
   const i = token.lastIndexOf(".");
   const sp = token.slice(0, i), sig = token.slice(i + 1);
@@ -66,7 +66,7 @@ async function verifySession(token: string): Promise<{ uid: string } | null> {
   try {
     const p = JSON.parse(b64urlDecode(sp));
     if (!p.uid || typeof p.exp !== "number" || Date.now() > p.exp) return null;
-    return { uid: String(p.uid) };
+    return { uid: String(p.uid), un: String(p.un || ""), nick: String(p.nick || p.un || "") };
   } catch { return null; }
 }
 
@@ -196,10 +196,16 @@ async function readLog(at: string): Promise<any[]> {
     return JSON.parse(j?.fields?.data?.stringValue || "{}").entries || [];
   } catch (_) { return []; }
 }
-async function addLog(at: string, who: string, role: string, action: string, detail: string): Promise<void> {
+function actorLabel(body: any, ghWho: string): { who: string; sub: string } {
+  const opName = String(body.actorNick || "").trim();
+  const opUn = String(body.actorUn || "").trim();
+  if (opName) return { who: opName, sub: (opUn ? "@" + opUn + " · " : "") + "GitHub: " + ghWho };
+  return { who: ghWho, sub: "GitHub" };
+}
+async function addLog(at: string, who: string, role: string, action: string, detail: string, sub = ""): Promise<void> {
   try {
     let entries = await readLog(at);
-    entries.push({ ts: Date.now(), who: String(who || "").slice(0, 80), role, action: String(action).slice(0, 80), detail: String(detail || "").slice(0, 300) });
+    entries.push({ ts: Date.now(), who: String(who || "").slice(0, 80), sub: String(sub || "").slice(0, 120), role, action: String(action).slice(0, 80), detail: String(detail || "").slice(0, 300) });
     if (entries.length > 500) entries = entries.slice(entries.length - 500);
     await fetch(auditUrl() + "?updateMask.fieldPaths=data", {
       method: "PATCH",
@@ -240,7 +246,7 @@ Deno.serve(async (req) => {
   if (body.action === "log") {
     const admin = await adminAuth(body);
     if (!admin.ok) return json({ ok: false, error: "unauthorized: " + (admin.reason || "") }, 401);
-    await addLog(at, admin.who, "admin", String(body.event || "Action").slice(0, 80), String(body.detail || "").slice(0, 300));
+    { const a = actorLabel(body, admin.who); await addLog(at, a.who, "admin", String(body.event || "Action").slice(0, 80), String(body.detail || "").slice(0, 300), a.sub); }
     return json({ ok: true });
   }
 
@@ -275,7 +281,7 @@ Deno.serve(async (req) => {
     data.modules = mods;
     await writeDoc(uid, at, data);
     const touched = items ? Object.keys(items) : Object.keys(body.dues || {});
-    await addLog(at, admin.who, "admin", "Updated assignment / due dates", `staff ${uid} · ${touched.join(", ")}`);
+    { const a = actorLabel(body, admin.who); await addLog(at, a.who, "admin", "Updated assignment / due dates", `staff ${uid} · ${touched.join(", ")}`, a.sub); }
     return json({ ok: true });
   }
 
@@ -297,7 +303,7 @@ Deno.serve(async (req) => {
     sub.graded = true;
     sub.needsGrading = false;
     await writeDoc(guid, at, data);
-    await addLog(at, admin.who, "admin", "Graded quiz", `staff ${guid} · ${gmod} → ${Number(body.gradedScore) || 0}`);
+    { const a = actorLabel(body, admin.who); await addLog(at, a.who, "admin", "Graded quiz", `staff ${guid} · ${gmod} → ${Number(body.gradedScore) || 0}`, a.sub); }
     return json({ ok: true });
   }
 
@@ -368,7 +374,7 @@ Deno.serve(async (req) => {
     mods[mod] = prev;
     data.modules = mods;
     await writeDoc(uid, at, data);
-    await addLog(at, body.name || uid, "staff", "Submitted quiz", `${mod} · auto ${autoScore}/${Number(body.autoMax) || 0}${needs ? " · needs grading" : ""}`);
+    await addLog(at, sess.nick || body.name || uid, "staff", "Submitted quiz", `${mod} · auto ${autoScore}/${Number(body.autoMax) || 0}${needs ? " · needs grading" : ""}`, sess.un ? "@" + sess.un : "");
     return json({ ok: true });
   }
 

@@ -52,6 +52,12 @@
   .staffcard{ border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:18px; }
   .staffhd{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
   .staffhd .sub{ color:var(--muted); font-size:13px; font-weight:400; }
+  .staffhd.stafftoggle{ cursor:pointer; }
+  .sh-left{ display:flex; align-items:center; gap:10px; }
+  .chev{ display:inline-block; transition:transform .15s; color:var(--muted); font-size:12px; }
+  .staffcard:not(.collapsed) .chev{ transform:rotate(90deg); }
+  .staffcard.collapsed .staffbody{ display:none; }
+  .subttl{ font-weight:600; font-size:13px; margin:0 0 8px; }
   .dueInput{ height:36px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:13px; outline:none; }
   .dueInput:focus{ border-color:var(--accent); }
   .asgInput{ appearance:none; -webkit-appearance:none; width:20px; height:20px; border:2px solid #c7ccd6; border-radius:6px; cursor:pointer; position:relative; margin:0; vertical-align:middle; transition:border-color .12s, background .12s; }
@@ -68,7 +74,11 @@
   .panel{ display:none; } .panel.on{ display:block; }
   .block{ background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:22px; margin-bottom:18px; }
   .block h3{ font-size:16px; font-weight:700; margin-bottom:16px; }
-  .mod{ display:grid; grid-template-columns:22px 56px 1.2fr 122px 144px auto auto; gap:8px; align-items:center; margin-bottom:12px; }
+  .mod{ display:grid; grid-template-columns:20px 50px 1fr 108px 124px 72px auto auto; gap:8px; align-items:center; margin-bottom:12px; }
+  .evy{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; user-select:none; }
+  .evyInput{ appearance:none; -webkit-appearance:none; width:18px; height:18px; border:2px solid #c7ccd6; border-radius:5px; cursor:pointer; position:relative; margin:0; flex:0 0 auto; }
+  .evyInput:checked{ background:var(--accent); border-color:var(--accent); }
+  .evyInput:checked::after{ content:""; position:absolute; left:4px; top:1px; width:4px; height:9px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
   .mod .lessons{ background:#eef0f4; border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
   .mod .lessons:hover{ background:#e2e5ec; }
   .grip{ cursor:grab; color:#b7bdc8; font-size:16px; text-align:center; user-select:none; line-height:1; }
@@ -146,6 +156,16 @@
   .addblk{ display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
   .addblk button{ background:#eef0f4; border:none; border-radius:7px; padding:7px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
   .addblk button:hover{ background:#e2e5ec; }
+  /* themed confirm modal */
+  .cmodal{ display:none; position:fixed; inset:0; background:rgba(15,20,40,.5); z-index:400; align-items:center; justify-content:center; padding:24px; }
+  .cmodal.open{ display:flex; }
+  .cmodal-card{ background:#fff; border-radius:14px; max-width:400px; width:100%; padding:26px 26px 20px; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+  .cmodal-card p{ font-size:16px; line-height:1.5; margin-bottom:22px; }
+  .cmodal-acts{ display:flex; justify-content:flex-end; gap:10px; }
+  .cbtn{ border:none; border-radius:9px; padding:10px 20px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .cbtn.cancel{ background:#eef0f4; color:#333; }
+  .cbtn.ok{ background:var(--accent); color:#fff; }
+  .cbtn.ok:hover{ filter:brightness(1.08); }
   /* quiz editor */
   .qtitle{ width:100%; height:38px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:14px; font-weight:600; margin-bottom:10px; box-sizing:border-box; }
   .qcard{ border:1px solid var(--line); border-radius:9px; padding:12px; margin-bottom:10px; background:#fff; }
@@ -194,6 +214,7 @@
         <button data-t="design">Design</button>
         <button data-t="progress">Staff Progress</button>
         <button data-t="grading">Grading</button>
+        <button data-t="staff">Staff History</button>
         <button data-t="logs">Audit Log</button>
         <button data-t="publish">Publishing &amp; Settings</button>
       </div>
@@ -254,6 +275,16 @@
         </div>
       </div>
 
+      <div class="panel" id="p-staff">
+        <div class="block">
+          <h3>Staff History</h3>
+          <div class="hint" style="margin-bottom:14px">Every staff member who has logged in, with their full record — modules, progress, time spent, and quiz results. Click a name to expand. Unlocked by your GitHub token (Publishing &amp; Settings tab).</div>
+          <div class="acts"><button class="btn" id="refreshStaff">Refresh</button></div>
+          <div id="staffMsg" class="hint" style="margin-top:12px"></div>
+          <div id="staffList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
       <div class="panel" id="p-logs">
         <div class="block">
           <h3>Audit Log</h3>
@@ -281,6 +312,14 @@
         <div class="block">
           <h3>Staff Progress Access</h3>
           <div class="hint">Staff Progress, Grading, and the Audit Log are unlocked by your <strong>GitHub token</strong> above — anyone with push access to the repo can view them. No separate key needed.</div>
+        </div>
+        <div class="block">
+          <h3>Your Roblox Identity</h3>
+          <div class="hint" style="margin-bottom:12px">Shown in the Audit Log so changes you make in the console are attributed to you. Saved only in this browser.</div>
+          <div class="row">
+            <div class="field"><label>Display Name</label><input type="text" id="actorNick" placeholder="e.g. Seo"></div>
+            <div class="field"><label>Username</label><input type="text" id="actorUn" placeholder="e.g. seohyun"></div>
+          </div>
         </div>
         <div class="block">
           <h3>Change Admin Password</h3>
@@ -318,6 +357,13 @@
     </div>
     <div class="lmodal-body"><div class="lmwrap" id="lmBody"></div></div>
     <div class="lmodal-foot"><button class="btn" id="lmAddLesson">+ Add lesson</button></div>
+  </div>
+
+  <div class="cmodal" id="cmodal">
+    <div class="cmodal-card">
+      <p id="cmodalText"></p>
+      <div class="cmodal-acts"><button id="cmodalCancel" class="cbtn cancel">Cancel</button><button id="cmodalOk" class="cbtn ok">Delete</button></div>
+    </div>
   </div>
 
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.js"></script>
@@ -366,8 +412,54 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
   if(b.dataset.t === "progress") loadProgress();
   if(b.dataset.t === "grading") loadGrading();
+  if(b.dataset.t === "staff") loadStaffHistory();
   if(b.dataset.t === "logs") loadLogs();
 }));
+
+/* ---------- staff history (read-only full record) ---------- */
+document.getElementById("refreshStaff").addEventListener("click", loadStaffHistory);
+function fmtDur(sec){ sec=Math.round(sec||0); if(sec<60) return sec+"s"; const m=Math.floor(sec/60); if(m<60) return m+"m"; return Math.floor(m/60)+"h "+(m%60)+"m"; }
+async function loadStaffHistory(){
+  const msg=document.getElementById("staffMsg"), list=document.getElementById("staffList");
+  if(!hasToken()){ msg.textContent="Add your GitHub token in the Publishing & Settings tab first."; list.innerHTML=""; return; }
+  msg.textContent="Loading…"; list.innerHTML="";
+  try{
+    const r=await fetch(API_BASE+"/progress",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"all",...adminCreds()})});
+    const j=await r.json();
+    if(!j.ok){ msg.textContent=(j.error&&j.error.indexOf("unauthorized")===0)?("Access denied — "+j.error.replace("unauthorized: ","")):("Error: "+(j.error||"unknown")); return; }
+    const staff=j.staff||[];
+    msg.textContent = staff.length ? `${staff.length} staff member${staff.length===1?"":"s"}.` : "No staff have logged in yet.";
+    renderStaffHistory(staff);
+  }catch(e){ msg.textContent="Couldn't reach the progress function."; }
+}
+function renderStaffHistory(staff){
+  const list=document.getElementById("staffList");
+  list.innerHTML = staff.map(s=>{
+    const mods=s.modules||{}, keys=Object.keys(mods);
+    let totalSec=0, started=0, done=0;
+    const modRows = keys.map(mt=>{
+      const pm=mods[mt]||{}, total=pm.total||0, dn=(pm.done||[]).length;
+      totalSec += pm.seconds||0;
+      const st=(total>0&&dn>=total)?"Completed":((pm.current||0)>0||dn>0?"In Progress":"Registered");
+      if(st==="Completed") done++; if(st!=="Registered") started++;
+      const pct=total?Math.round(dn/total*100):0;
+      const overdue=pm.due && st!=="Completed" && new Date(pm.due+"T23:59:59")<new Date();
+      return `<tr><td>${esc(mt)}</td><td class="${st==="Completed"?'okc':''}${overdue?' duec':''}">${st}${overdue?" / Past Due":""}</td><td>${total?dn+"/"+total+" ("+pct+"%)":"—"}</td><td>${fmtDur(pm.seconds)}</td><td>${esc(pm.due||'—')}</td></tr>`;
+    }).join("");
+    const subRows=[];
+    keys.forEach(mt=>{ const subs=(mods[mt].submissions)||{}; Object.keys(subs).forEach(qid=>{ const sub=subs[qid], quiz=findQuiz(qid), title=quiz?(quiz.title||"Quiz"):qid;
+      const score = sub.graded ? `${sub.gradedScore} / ${(sub.autoMax||0)+(sub.manualMax||0)}` : `auto ${sub.autoScore||0}/${sub.autoMax||0}`;
+      subRows.push(`<tr><td>${esc(mt)} · ${esc(title)}</td><td>${score}</td><td>${sub.needsGrading?'Pending review':'Graded'}</td><td>${sub.submittedAt?new Date(sub.submittedAt).toLocaleDateString():'—'}</td></tr>`);
+    }); });
+    const modTbl = keys.length ? `<table class="ptbl"><thead><tr><th>Module</th><th>Status</th><th>Progress</th><th>Time</th><th>Due</th></tr></thead><tbody>${modRows}</tbody></table>` : `<div class="hint">No modules started.</div>`;
+    const quizTbl = `<div class="subttl">Quiz submissions</div>` + (subRows.length ? `<table class="ptbl"><thead><tr><th>Quiz</th><th>Score</th><th>Status</th><th>Date</th></tr></thead><tbody>${subRows.join("")}</tbody></table>` : `<div class="hint">None yet.</div>`);
+    return `<div class="staffcard collapsed">
+      <div class="staffhd stafftoggle"><div class="sh-left"><span class="chev">▸</span><span><strong>${esc(s.name||"—")}</strong> <span class="sub">${esc(s.uid)} · ${started} started · ${done} completed · ${fmtDur(totalSec)}</span></span></div></div>
+      <div class="staffbody">${modTbl}<div style="height:16px"></div>${quizTbl}</div>
+    </div>`;
+  }).join("");
+}
+document.getElementById("staffList").addEventListener("click", e=>{ const hd=e.target.closest(".stafftoggle"); if(hd) hd.closest(".staffcard").classList.toggle("collapsed"); });
 
 /* ---------- audit log ---------- */
 document.getElementById("refreshLogs").addEventListener("click", loadLogs);
@@ -384,7 +476,7 @@ async function loadLogs(){
     if(!e.length){ list.innerHTML = ""; return; }
     const rows = e.map(x => `<tr>
       <td>${new Date(x.ts||0).toLocaleString()}</td>
-      <td>${esc(x.who||'—')} <span class="sub">${esc(x.role||'')}</span></td>
+      <td><strong>${esc(x.who||'—')}</strong><div class="sub">${[esc(x.sub||''), esc(x.role||'')].filter(Boolean).join(' · ')}</div></td>
       <td>${esc(x.action||'')}</td>
       <td class="muted">${esc(x.detail||'')}</td>
     </tr>`).join("");
@@ -395,7 +487,20 @@ async function loadLogs(){
 /* ---------- staff progress (Firebase, via the progress function) ---------- */
 const API_BASE = "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1";
 function hasToken(){ return !!getToken(); }
-function adminCreds(){ return { ghToken: getToken(), ghOwner: ghOwner.value.trim(), ghRepo: ghRepo.value.trim() }; }
+function adminCreds(){ return { ghToken: getToken(), ghOwner: ghOwner.value.trim(), ghRepo: ghRepo.value.trim(), actorNick: (localStorage.getItem("takeoff_actor_nick")||"").trim(), actorUn: (localStorage.getItem("takeoff_actor_un")||"").trim() }; }
+
+/* themed confirm (replaces native confirm) */
+let _cfx = null;
+function confirmModal(msg, okLabel){
+  document.getElementById("cmodalText").textContent = msg;
+  if(okLabel) document.getElementById("cmodalOk").textContent = okLabel;
+  document.getElementById("cmodal").classList.add("open");
+  return new Promise(res => { _cfx = res; });
+}
+function _cfxClose(v){ document.getElementById("cmodal").classList.remove("open"); if(_cfx){ _cfx(v); _cfx = null; } }
+document.getElementById("cmodalOk").addEventListener("click", ()=> _cfxClose(true));
+document.getElementById("cmodalCancel").addEventListener("click", ()=> _cfxClose(false));
+document.getElementById("cmodal").addEventListener("click", e => { if(e.target.id==="cmodal") _cfxClose(false); });
 document.getElementById("refreshProg").addEventListener("click", loadProgress);
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -435,9 +540,9 @@ function renderProg(staff){
       const pct = total ? Math.round(doneN/total*100) : 0;
       const prog = total ? `${doneN}/${total} (${pct}%)` : (st==="Registered" ? "—" : "started");
       const overdue = pm.due && st!=="Completed" && new Date(pm.due+"T23:59:59") < new Date();
-      const isF = mod.track==="Foundations";
-      const asg = isF
-        ? `<span class="muted" title="Foundations show for everyone">Everyone</span>`
+      const isEveryone = mod.track==="Foundations" || mod.everyone;
+      const asg = isEveryone
+        ? `<span class="muted" title="Assigned to everyone">Everyone</span>`
         : `<input type="checkbox" class="asgInput" data-title="${esc(mod.title)}" ${pm.assigned?'checked':''}>`;
       return `<tr>
         <td>${esc(mod.title)}</td>
@@ -447,17 +552,21 @@ function renderProg(staff){
         <td><input type="date" class="dueInput" data-title="${esc(mod.title)}" value="${pm.due||''}"></td>
       </tr>`;
     }).join("");
-    return `<div class="staffcard">
-      <div class="staffhd"><div><strong>${esc(s.name||"—")}</strong> <span class="sub">${esc(s.uid)}</span></div>
+    const doneCount = allMods.filter(mod => { const pm=smods[mod.title]||{}; const t=pm.total||0; return t>0 && (pm.done||[]).length>=t; }).length;
+    const startedCount = allMods.filter(mod => { const pm=smods[mod.title]||{}; return (pm.current||0)>0 || (pm.done||[]).length>0; }).length;
+    return `<div class="staffcard collapsed">
+      <div class="staffhd stafftoggle">
+        <div class="sh-left"><span class="chev">▸</span><span><strong>${esc(s.name||"—")}</strong> <span class="sub">${esc(s.uid)} · ${startedCount} started · ${doneCount} completed</span></span></div>
         <button class="btn saveDue" data-uid="${esc(s.uid)}">Save</button></div>
-      <table class="ptbl"><thead><tr><th>Module</th><th>Assigned</th><th>Status</th><th>Progress</th><th>Due date</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="staffbody"><table class="ptbl"><thead><tr><th>Module</th><th>Assigned</th><th>Status</th><th>Progress</th><th>Due date</th></tr></thead><tbody>${rows}</tbody></table></div>
     </div>`;
   }).join("");
 }
 
 /* save per-person due dates */
 document.getElementById("progTable").addEventListener("click", e => {
-  const btn = e.target.closest(".saveDue"); if(btn) saveDue(btn);
+  const btn = e.target.closest(".saveDue"); if(btn){ saveDue(btn); return; }
+  const hd = e.target.closest(".stafftoggle"); if(hd){ hd.closest(".staffcard").classList.toggle("collapsed"); }
 });
 async function saveDue(btn){
   if(!hasToken()) return;
@@ -531,11 +640,12 @@ function renderMods(){
       <input value="${(m.title||'').replace(/"/g,'&quot;')}" data-i="${i}" data-k="title" placeholder="Title">
       ${ddHTML(i, "cat", CATS, m.cat)}
       ${ddHTML(i, "track", TRACKS, TRACKS.includes(m.track) ? m.track : TRACKS[0])}
+      <label class="evy" title="Show this module to everyone by default"><input type="checkbox" class="evyInput" data-i="${i}" data-k="everyone" ${m.everyone?'checked':''}> Everyone</label>
       <button class="lessons" data-i="${i}">Lessons${(m.lessons&&m.lessons.length)?` (${m.lessons.length})`:''}</button>
       <button class="del" data-i="${i}">×</button>
     </div>`).join("");
 }
-function onModField(e){ const t=e.target; if(t.dataset.k) content.modules[t.dataset.i][t.dataset.k]=t.value; }
+function onModField(e){ const t=e.target; if(!t.dataset.k) return; content.modules[t.dataset.i][t.dataset.k] = (t.type==="checkbox") ? t.checked : t.value; }
 mods.addEventListener("input", onModField);
 mods.addEventListener("change", onModField);
 mods.addEventListener("click", e => {
@@ -769,7 +879,7 @@ lmBody.addEventListener("click", e => {
   const act = btn.dataset.act, li = +btn.dataset.l, bi = +btn.dataset.b, qi = +btn.dataset.q, oi = +btn.dataset.o;
   const L = content.modules[lmIndex].lessons;
   if(act==="addblk"){ L[li].blocks.push(newBlock(btn.dataset.ty)); renderLm(); }
-  else if(act==="ldel"){ if(confirm("Delete this lesson and its content?")){ L.splice(li,1); renderLm(); } }
+  else if(act==="ldel"){ confirmModal("Delete this lesson and its content?","Delete").then(ok=>{ if(ok){ L.splice(li,1); renderLm(); } }); }
   else if(act==="lup" && li>0){ [L[li-1],L[li]]=[L[li],L[li-1]]; renderLm(); }
   else if(act==="ldown" && li<L.length-1){ [L[li+1],L[li]]=[L[li],L[li+1]]; renderLm(); }
   else if(act==="bup"){ const bl=L[li].blocks; if(bi>0){ [bl[bi-1],bl[bi]]=[bl[bi],bl[bi-1]]; renderLm(); } }
@@ -828,6 +938,10 @@ document.getElementById("download").addEventListener("click", ()=>{
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="content.json"; a.click();
 });
 ghToken.addEventListener("change", ()=> localStorage.setItem("takeoff_gh_token", ghToken.value.trim()));
+const actorNickEl=document.getElementById("actorNick"), actorUnEl=document.getElementById("actorUn");
+if(actorNickEl){ actorNickEl.value=localStorage.getItem("takeoff_actor_nick")||""; actorUnEl.value=localStorage.getItem("takeoff_actor_un")||"";
+  actorNickEl.addEventListener("change",()=>localStorage.setItem("takeoff_actor_nick",actorNickEl.value.trim()));
+  actorUnEl.addEventListener("change",()=>localStorage.setItem("takeoff_actor_un",actorUnEl.value.trim())); }
 function getToken(){ return (ghToken.value||localStorage.getItem("takeoff_gh_token")||"").trim(); }
 function flash(text, good){ const msg=document.getElementById("msg"); msg.style.color=good?"#b9f5c9":"#ffd27a"; msg.textContent=text; setTimeout(()=>msg.textContent="",4000); }
 

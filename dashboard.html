@@ -378,7 +378,7 @@ function loadMine(){
 /* a module shows on a person's dashboard if it's a Foundation (everyone)
    or it's been assigned to them in the admin console */
 function visibleModules(){
-  return courses.filter(c => trackOf(c) === "Foundations" || (prog[c.title] && prog[c.title].assigned));
+  return courses.filter(c => trackOf(c) === "Foundations" || c.everyone || (prog[c.title] && prog[c.title].assigned));
 }
 let searchQuery = "";
 function renderCourses(){
