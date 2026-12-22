@@ -43,21 +43,23 @@
   .side .prog .lbl{ font-size:11px; font-weight:700; letter-spacing:1px; margin-bottom:8px; }
   .side .prog .bar{ height:4px; background:rgba(255,255,255,.2); border-radius:2px; overflow:hidden; }
   .side .prog .bar i{ display:block; height:100%; width:0%; background:var(--light); }
+  /* the lesson list sits on a light panel (the branded header above stays navy) */
+  #lessons{ background:#fafafa; color:var(--ink); padding-top:4px; min-height:100%; }
   .sec{ padding:16px 0 4px; }
-  .sec .st{ display:flex; align-items:center; gap:8px; padding:4px 22px 8px; font-size:12px; font-weight:700; letter-spacing:.8px; color:#c7cee8; cursor:pointer; user-select:none; }
-  .sec .st:hover{ color:#fff; }
+  .sec .st{ display:flex; align-items:center; gap:8px; padding:4px 22px 8px; font-size:12px; font-weight:700; letter-spacing:.8px; color:#6a7280; cursor:pointer; user-select:none; }
+  .sec .st:hover{ color:#2b2580; }
   .sec .st .chv{ width:12px; height:12px; flex:0 0 auto; transition:transform .18s; }
   .sec.collapsed .st .chv{ transform:rotate(-90deg); }
   .sec.collapsed .sec-items{ display:none; }
   .les{ display:flex; align-items:center; gap:12px; padding:11px 22px; cursor:pointer; border-left:4px solid transparent; }
-  .les:hover{ background:rgba(255,255,255,.06); }
-  .les.on{ background:rgba(255,255,255,.1); border-left-color:var(--light); }
-  .les .ic{ width:16px; height:16px; color:#aab4d8; flex:0 0 auto; }
-  .les.assess .ic{ color:var(--light); width:17px; height:17px; }
+  .les:hover{ background:rgba(43,37,128,.05); }
+  .les.on{ background:rgba(43,37,128,.09); border-left-color:#2b2580; }
+  .les .ic{ width:16px; height:16px; color:#9aa2ad; flex:0 0 auto; }
+  .les.assess .ic{ color:#2b2580; width:17px; height:17px; }
   .les .nm{ flex:1; font-size:14px; line-height:1.3; }
   .les .ring{ width:22px; height:22px; flex:0 0 auto; }
   .les .ring svg{ width:22px; height:22px; display:block; }
-  .les .ring .rbg{ fill:none; stroke:rgba(255,255,255,.22); stroke-width:3; }
+  .les .ring .rbg{ fill:none; stroke:#d7d9e4; stroke-width:3; }
   .les .ring .rfg{ fill:none; stroke:#2b2580; stroke-width:3.2; stroke-linecap:round; stroke-dasharray:81.68; transition:stroke-dashoffset .12s linear; }
 
   /* main */
@@ -148,6 +150,14 @@
   html[data-theme="dark"] .lessonbody .qaopt{ color:#c3c9d2; }
   html[data-theme="dark"] .lessonbody .qa[type=text], html[data-theme="dark"] .lessonbody textarea.qa{ background:#1f232b; color:var(--ink); border-color:#2c313a; }
   html[data-theme="dark"] .modal-card{ background:#1f232b; color:var(--ink); }
+  /* dark mode keeps the lesson list dark (the #2b2580 accents stay) */
+  html[data-theme="dark"] #lessons{ background:transparent; color:#fff; }
+  html[data-theme="dark"] .sec .st{ color:#c7cee8; }
+  html[data-theme="dark"] .sec .st:hover{ color:#fff; }
+  html[data-theme="dark"] .les:hover{ background:rgba(255,255,255,.06); }
+  html[data-theme="dark"] .les.on{ background:rgba(255,255,255,.1); border-left-color:#2b2580; }
+  html[data-theme="dark"] .les .ic{ color:#aab4d8; }
+  html[data-theme="dark"] .les .ring .rbg{ stroke:rgba(255,255,255,.22); }
 </style>
 <script>try{ if(localStorage.getItem("takeoff_theme")==="dark") document.documentElement.setAttribute("data-theme","dark"); }catch(e){}</script>
 </head>
