@@ -18,7 +18,12 @@
       "title": "The Basics of United Airlines",
       "status": "Registered",
       "thumb": "",
-      "lessons": []
+      "lessons": [
+        {
+          "title": "New lesson",
+          "blocks": []
+        }
+      ]
     },
     {
       "cat": "Curriculum",
