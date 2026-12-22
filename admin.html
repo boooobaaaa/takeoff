@@ -194,6 +194,7 @@
         <button data-t="design">Design</button>
         <button data-t="progress">Staff Progress</button>
         <button data-t="grading">Grading</button>
+        <button data-t="logs">Audit Log</button>
         <button data-t="publish">Publishing &amp; Settings</button>
       </div>
 
@@ -236,7 +237,7 @@
       <div class="panel" id="p-progress">
         <div class="block">
           <h3>Staff Progress</h3>
-          <div class="hint" style="margin-bottom:14px">Live completion for every staff member. Tick <strong>Assigned</strong> to put a module on that person's dashboard, and set their <strong>own due date</strong> — then click <strong>Save</strong>. Foundations modules show for everyone automatically. Set your <strong>Admin key</strong> in the Publishing &amp; Settings tab first. (Staff appear here once they've logged in at least once.)</div>
+          <div class="hint" style="margin-bottom:14px">Live completion for every staff member. Tick <strong>Assigned</strong> to put a module on that person's dashboard, and set their <strong>own due date</strong> — then click <strong>Save</strong>. Foundations modules show for everyone automatically. Unlocked by your <strong>GitHub token</strong> (Publishing &amp; Settings tab). (Staff appear here once they've logged in at least once.)</div>
           <div class="acts"><button class="btn" id="refreshProg">Refresh</button></div>
           <div id="progMsg" class="hint" style="margin-top:12px"></div>
           <div id="progTable" style="margin-top:14px;overflow:auto"></div>
@@ -246,10 +247,20 @@
       <div class="panel" id="p-grading">
         <div class="block">
           <h3>Grading</h3>
-          <div class="hint" style="margin-bottom:14px">Open-response answers awaiting review. Assign points, then <strong>Save grade</strong> — the final score updates automatically (auto-graded points + what you award). Needs your Admin key (Publishing &amp; Settings tab).</div>
+          <div class="hint" style="margin-bottom:14px">Open-response answers awaiting review. Assign points, then <strong>Save grade</strong> — the final score updates automatically (auto-graded points + what you award). Unlocked by your GitHub token (Publishing &amp; Settings tab).</div>
           <div class="acts"><button class="btn" id="refreshGrade">Refresh</button></div>
           <div id="gradeMsg" class="hint" style="margin-top:12px"></div>
           <div id="gradeList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="p-logs">
+        <div class="block">
+          <h3>Audit Log</h3>
+          <div class="hint" style="margin-bottom:14px">A record of changes — assignments, due dates, quiz submissions, grading, and publishes — with who did each and when. Unlocked by your GitHub token (Publishing &amp; Settings tab).</div>
+          <div class="acts"><button class="btn" id="refreshLogs">Refresh</button></div>
+          <div id="logMsg" class="hint" style="margin-top:12px"></div>
+          <div id="logList" style="margin-top:14px;overflow:auto"></div>
         </div>
       </div>
 
@@ -269,8 +280,7 @@
         </div>
         <div class="block">
           <h3>Staff Progress Access</h3>
-          <div class="field"><label>Admin Key</label><input type="password" id="adminKey" placeholder="matches ADMIN_KEY in Supabase"></div>
-          <div class="hint">Set an <strong>ADMIN_KEY</strong> secret in Supabase, then paste the same value here to unlock the <strong>Staff Progress</strong> tab. Saved only in this browser.</div>
+          <div class="hint">Staff Progress, Grading, and the Audit Log are unlocked by your <strong>GitHub token</strong> above — anyone with push access to the repo can view them. No separate key needed.</div>
         </div>
         <div class="block">
           <h3>Change Admin Password</h3>
@@ -356,28 +366,50 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   b.classList.add("on"); document.getElementById("p-"+b.dataset.t).classList.add("on");
   if(b.dataset.t === "progress") loadProgress();
   if(b.dataset.t === "grading") loadGrading();
+  if(b.dataset.t === "logs") loadLogs();
 }));
+
+/* ---------- audit log ---------- */
+document.getElementById("refreshLogs").addEventListener("click", loadLogs);
+async function loadLogs(){
+  const msg = document.getElementById("logMsg"), list = document.getElementById("logList");
+  if(!hasToken()){ msg.textContent = "Add your GitHub token in the Publishing & Settings tab first."; list.innerHTML = ""; return; }
+  msg.textContent = "Loading…"; list.innerHTML = "";
+  try{
+    const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"logs", ...adminCreds() }) });
+    const j = await r.json();
+    if(!j.ok){ msg.textContent = j.error === "unauthorized" ? "GitHub token not authorized for this repo." : ("Error: " + (j.error||"unknown")); return; }
+    const e = j.entries || [];
+    msg.textContent = e.length ? `${e.length} recent event${e.length===1?'':'s'}.` : "No activity recorded yet.";
+    if(!e.length){ list.innerHTML = ""; return; }
+    const rows = e.map(x => `<tr>
+      <td>${new Date(x.ts||0).toLocaleString()}</td>
+      <td>${esc(x.who||'—')} <span class="sub">${esc(x.role||'')}</span></td>
+      <td>${esc(x.action||'')}</td>
+      <td class="muted">${esc(x.detail||'')}</td>
+    </tr>`).join("");
+    list.innerHTML = `<table class="ptbl"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }catch(e){ msg.textContent = "Couldn't reach the progress function. Make sure it's deployed with Verify JWT turned OFF."; }
+}
 
 /* ---------- staff progress (Firebase, via the progress function) ---------- */
 const API_BASE = "https://mhnzmjprbktbijjrwfnj.supabase.co/functions/v1";
-const adminKeyEl = document.getElementById("adminKey");
-const ak = localStorage.getItem("takeoff_admin_key"); if(ak) adminKeyEl.value = ak;
-adminKeyEl.addEventListener("change", ()=> localStorage.setItem("takeoff_admin_key", adminKeyEl.value.trim()));
+function hasToken(){ return !!getToken(); }
+function adminCreds(){ return { ghToken: getToken(), ghOwner: ghOwner.value.trim(), ghRepo: ghRepo.value.trim() }; }
 document.getElementById("refreshProg").addEventListener("click", loadProgress);
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 async function loadProgress(){
-  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
   const msg = document.getElementById("progMsg"), tbl = document.getElementById("progTable");
-  if(!key){ msg.textContent = "Add your Admin key in the Publishing tab first."; tbl.innerHTML = ""; return; }
+  if(!hasToken()){ msg.textContent = "Add your GitHub token in the Publishing & Settings tab first."; tbl.innerHTML = ""; return; }
   msg.textContent = "Loading…"; tbl.innerHTML = "";
   try{
     const r = await fetch(API_BASE + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"all", adminKey:key })
+      body: JSON.stringify({ action:"all", ...adminCreds() })
     });
     const j = await r.json();
-    if(!j.ok){ msg.textContent = j.error === "unauthorized" ? "Admin key rejected." : ("Error: " + (j.error||"unknown")); return; }
+    if(!j.ok){ msg.textContent = j.error === "unauthorized" ? "GitHub token not authorized for this repo." : ("Error: " + (j.error||"unknown")); return; }
     const staff = j.staff || [];
     msg.textContent = staff.length ? `${staff.length} staff member${staff.length===1?"":"s"} with saved progress.` : "No progress recorded yet.";
     renderProg(staff);
@@ -428,8 +460,7 @@ document.getElementById("progTable").addEventListener("click", e => {
   const btn = e.target.closest(".saveDue"); if(btn) saveDue(btn);
 });
 async function saveDue(btn){
-  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
-  if(!key){ return; }
+  if(!hasToken()) return;
   const card = btn.closest(".staffcard"), uid = btn.dataset.uid, items = {};
   card.querySelectorAll(".dueInput").forEach(inp => { (items[inp.dataset.title] = items[inp.dataset.title]||{}).due = inp.value; });
   card.querySelectorAll(".asgInput").forEach(inp => { (items[inp.dataset.title] = items[inp.dataset.title]||{}).assigned = inp.checked; });
@@ -437,10 +468,10 @@ async function saveDue(btn){
   try{
     const r = await fetch(API_BASE + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"setdue", adminKey:key, uid, items })
+      body: JSON.stringify({ action:"setdue", ...adminCreds(), uid, items })
     });
     const j = await r.json();
-    btn.textContent = j.ok ? "Saved ✓" : (j.error==="unauthorized" ? "Key rejected" : "Failed");
+    btn.textContent = j.ok ? "Saved ✓" : (j.error==="unauthorized" ? "Not authorized" : "Failed");
   }catch(e){ btn.textContent = "Failed"; }
   setTimeout(()=>{ btn.textContent = old; btn.disabled = false; }, 1600);
 }
@@ -533,14 +564,13 @@ function findQuiz(quizId){
   return null;
 }
 async function loadGrading(){
-  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
   const msg = document.getElementById("gradeMsg"), list = document.getElementById("gradeList");
-  if(!key){ msg.textContent = "Add your Admin key in the Publishing & Settings tab first."; list.innerHTML=""; return; }
+  if(!hasToken()){ msg.textContent = "Add your GitHub token in the Publishing & Settings tab first."; list.innerHTML=""; return; }
   msg.textContent = "Loading…"; list.innerHTML = "";
   try{
-    const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"all", adminKey:key }) });
+    const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"all", ...adminCreds() }) });
     const j = await r.json();
-    if(!j.ok){ msg.textContent = j.error==="unauthorized" ? "Admin key rejected." : ("Error: "+(j.error||"unknown")); return; }
+    if(!j.ok){ msg.textContent = j.error==="unauthorized" ? "GitHub token not authorized for this repo." : ("Error: "+(j.error||"unknown")); return; }
     renderGrading(j.staff || []);
   }catch(e){ msg.textContent = "Couldn't reach the progress function. Make sure it's deployed as “progress” with Verify JWT turned OFF."; }
 }
@@ -581,18 +611,17 @@ document.getElementById("gradeList").addEventListener("click", e => {
   const btn = e.target.closest(".gsave"); if(btn) saveGrade(btn.closest(".staffcard"));
 });
 async function saveGrade(card){
-  const key = (adminKeyEl.value || localStorage.getItem("takeoff_admin_key") || "").trim();
-  if(!key) return;
+  if(!hasToken()) return;
   const manual = {}; let sum = 0;
   card.querySelectorAll(".gpin").forEach(inp => { const v = Number(inp.value)||0; manual[inp.dataset.qid] = v; sum += v; });
   const gradedScore = (Number(card.dataset.auto)||0) + sum;
   const btn = card.querySelector(".gsave"); const old = btn.textContent; btn.textContent = "Saving…"; btn.disabled = true;
   try{
     const r = await fetch(API_BASE + "/progress", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"grade", adminKey:key, uid:card.dataset.uid, module:card.dataset.mod, quizId:card.dataset.qz, manual, gradedScore }) });
+      body: JSON.stringify({ action:"grade", ...adminCreds(), uid:card.dataset.uid, module:card.dataset.mod, quizId:card.dataset.qz, manual, gradedScore }) });
     const j = await r.json();
     if(j.ok){ btn.textContent = "Saved ✓"; setTimeout(loadGrading, 900); }
-    else { btn.textContent = j.error==="unauthorized" ? "Key rejected" : "Failed"; btn.disabled = false; }
+    else { btn.textContent = j.error==="unauthorized" ? "Not authorized" : "Failed"; btn.disabled = false; }
   }catch(e){ btn.textContent = "Failed"; btn.disabled = false; }
 }
 
@@ -822,6 +851,7 @@ document.getElementById("publish").addEventListener("click", async ()=>{
   if(!getToken()){ flash("Add a GitHub token (Publishing tab)", false); return; }
   const msg=document.getElementById("msg"); msg.style.color="#b9f5c9"; msg.textContent="Publishing…";
   const r=await commitFile("content.json", JSON.stringify(content,null,2), "Update content.json via admin console");
+  if(r.ok){ fetch(API_BASE+"/progress",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"log",event:"Published content",detail:"content.json",...adminCreds()})}).catch(()=>{}); }
   flash(r.ok ? "Published ✓ live in ~1 min" : (r.err==="no-token" ? "Add a GitHub token" : "Publish failed: "+r.err), r.ok);
 });
 

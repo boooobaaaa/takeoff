@@ -123,6 +123,10 @@
   .nav button:hover{ background:var(--purple-2); }
   .rail{ display:flex; gap:16px; overflow-x:auto; scroll-behavior:smooth; padding-bottom:4px; scrollbar-width:none; scroll-snap-type:x mandatory; }
   .rail::-webkit-scrollbar{ display:none; }
+  /* when there are more than 4, shrink cards so a sliver of the next one peeks */
+  .rail.peek .course{ flex:0 0 calc((100% - 48px)/4 - 20px); }
+  .searchgrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  @media (max-width:1000px){ .searchgrid{ grid-template-columns:repeat(2,1fr); } }
   .course{ flex:0 0 calc((100% - 48px)/4); scroll-snap-align:start; background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); overflow:hidden; display:flex; flex-direction:column; }
   .course .thumb{ height:110px; }
   .course .body{ padding:16px; display:flex; flex-direction:column; flex:1; }
@@ -203,7 +207,7 @@
         <h1 id="greeting">What would you like to learn today?</h1>
         <div class="search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input type="text" placeholder="Search for learning" />
+          <input type="text" id="searchInput" placeholder="Search for learning" autocomplete="off" />
         </div>
       </div>
     </div>
@@ -376,19 +380,34 @@ function loadMine(){
 function visibleModules(){
   return courses.filter(c => trackOf(c) === "Foundations" || (prog[c.title] && prog[c.title].assigned));
 }
+let searchQuery = "";
 function renderCourses(){
-  const items = visibleModules();
+  const all = visibleModules();
   let gi = 0;
-  const cards = items.length
-    ? items.map(c => cardHTML(c, gi++)).join("")
+  if(searchQuery){
+    const q = searchQuery.toLowerCase();
+    const matches = all.filter(c => (c.title||"").toLowerCase().includes(q));
+    const cards = matches.length
+      ? matches.map(c => cardHTML(c, gi++)).join("")
+      : `<div class="empty-note">No modules match “${searchQuery}”.</div>`;
+    tracksHost.innerHTML = `<section class="track-sec">
+      <div class="track-head"><div class="th-left"><h2>Search results</h2></div></div>
+      <div class="searchgrid">${cards}</div>
+    </section>`;
+    return;
+  }
+  const cards = all.length
+    ? all.map(c => cardHTML(c, gi++)).join("")
     : `<div class="empty-note">No learning assigned to you yet.</div>`;
   tracksHost.innerHTML = `<section class="track-sec">
     <div class="track-head"><div class="th-left"><h2>Continue Learning</h2></div>
       <div class="nav"><button class="prev" aria-label="Previous">‹</button><button class="next" aria-label="Next">›</button></div>
     </div>
-    <div class="rail">${cards}</div>
+    <div class="rail${all.length>4?' peek':''}">${cards}</div>
   </section>`;
 }
+const searchEl = document.getElementById("searchInput");
+if(searchEl) searchEl.addEventListener("input", e => { searchQuery = e.target.value.trim(); renderCourses(); });
 renderCourses();
 loadMine();
 
