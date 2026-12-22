@@ -145,6 +145,11 @@
   .lcard-hd .ltitle{ flex:1; font-weight:600; height:40px; border:1px solid var(--line); border-radius:8px; padding:0 12px; font-family:inherit; font-size:15px; }
   .lcard-hd .mv{ background:#eef0f4; border:none; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:15px; color:#333; }
   .lcard-hd .rm{ background:#fde8e8; color:#c0392b; border:none; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:18px; line-height:1; }
+  .lcard-hd .lchev{ background:#eef0f4; border:none; border-radius:6px; width:30px; height:32px; cursor:pointer; font-size:12px; color:#333; line-height:1; transition:transform .15s; }
+  .lcard.collapsed .lchev{ transform:rotate(-90deg); }
+  .lcard-hd .lcount{ font-size:12px; color:var(--muted); white-space:nowrap; margin:0 2px; }
+  .lcard.collapsed .lcard-sec, .lcard.collapsed .blk, .lcard.collapsed .addblk{ display:none; }
+  .lcard.collapsed{ padding-bottom:16px; }
   .lcard-sec{ display:flex; align-items:center; gap:10px; margin:-4px 0 12px; }
   .lcard-sec label{ font-size:12px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); flex:0 0 auto; }
   .lcard-sec input{ flex:1; height:34px; border:1px solid var(--line); border-radius:8px; padding:0 11px; font-family:inherit; font-size:13px; color:var(--ink); }
@@ -155,8 +160,11 @@
   .blk-hd .tools button:hover{ color:#111; }
   .blk textarea, .blk input[type=text]{ width:100%; font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; box-sizing:border-box; }
   .blk textarea{ min-height:62px; resize:vertical; }
-  .blk .limgprev{ max-width:220px; border-radius:7px; display:block; margin-bottom:8px; cursor:pointer; }
+  .imgblk{ display:flex; flex-direction:column; gap:10px; }
+  .blk .limgprev{ max-width:100%; max-height:260px; width:auto; border-radius:9px; display:block; cursor:pointer; border:1px solid var(--line); }
+  .imgbtns{ display:flex; gap:8px; flex-wrap:wrap; }
   .blk .btn2{ background:#eef0f4; border:none; border-radius:7px; padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .blk .btn2.danger{ background:#fde8e8; color:#c0392b; }
   .rtbar{ display:flex; gap:4px; margin-bottom:6px; }
   .rtbar .rtb{ min-width:30px; height:30px; padding:0 7px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; font-size:13px; color:#333; font-family:inherit; line-height:1; }
   .rtbar .rtb:hover{ background:#eef0f4; }
@@ -182,7 +190,9 @@
   .qtitle{ width:100%; height:38px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:14px; font-weight:600; margin-bottom:10px; box-sizing:border-box; }
   .qcard{ border:1px solid var(--line); border-radius:9px; padding:12px; margin-bottom:10px; background:#fff; }
   .qcard-hd{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
-  .qcard-hd .qtype{ height:34px; border:1px solid var(--line); border-radius:7px; padding:0 8px; font-family:inherit; font-size:13px; }
+  .qcard-hd .qtypedd{ height:36px; min-width:180px; flex:0 0 auto; }
+  .qcard-hd .qtypedd .dd-sel{ height:36px; font-size:13px; }
+  .qcard-hd .qtypedd .dd-list{ top:40px; }
   .qcard-hd .qsp{ flex:1; }
   .qpts{ font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
   .qpts input{ width:56px; height:32px; border:1px solid var(--line); border-radius:6px; padding:0 8px; font-family:inherit; }
@@ -831,7 +841,11 @@ function openLessons(i){
   renderLm();
   document.getElementById("lmodal").classList.add("open");
 }
-function closeLessons(){ document.getElementById("lmodal").classList.remove("open"); lmIndex = -1; renderMods(); }
+function closeLessons(){
+  const cm=document.getElementById("cropm"); if(cm) cm.classList.remove("open");
+  if(cropper){ try{ cropper.destroy(); }catch(e){} cropper=null; } cropDone=null;
+  document.getElementById("lmodal").classList.remove("open"); lmIndex = -1; renderMods();
+}
 document.getElementById("lmClose").addEventListener("click", closeLessons);
 document.getElementById("lmAddLesson").addEventListener("click", ()=>{ content.modules[lmIndex].lessons.push({ title:"New lesson", blocks:[] }); renderLm(); });
 
@@ -868,7 +882,16 @@ function blockEditor(b, li, bi){
       <div class="rted ${b.type==='note'?'is-note':''}" contenteditable="true" data-l="${li}" data-b="${bi}" data-ph="${b.type==='note'?'Highlighted note…':'Paragraph text…'}">${content}</div>`;
   }
   else if(b.type==="list" || b.type==="olist") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="items" placeholder="One ${b.type==='olist'?'item':'bullet'} per line">${(b.items||[]).join("\n").replace(/</g,'&lt;')}</textarea>`;
-  else if(b.type==="img") inner = `${b.src?`<img class="limgprev" data-act="setimg" data-l="${li}" data-b="${bi}" src="${b.src}">`:''}<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">${b.src?'Replace image':'Upload image'}</button>`;
+  else if(b.type==="img") inner = b.src
+    ? `<div class="imgblk">
+         <img class="limgprev" data-act="cropimg" data-l="${li}" data-b="${bi}" src="${b.src}" title="Click to adjust / crop">
+         <div class="imgbtns">
+           <button class="btn2" data-act="cropimg" data-l="${li}" data-b="${bi}">Adjust / crop</button>
+           <button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">Replace</button>
+           <button class="btn2 danger" data-act="rmimg" data-l="${li}" data-b="${bi}">Remove</button>
+         </div>
+       </div>`
+    : `<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">Upload image</button>`;
   else if(b.type==="video") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or video URL (e.g. https://youtu.be/…)">`;
   else if(b.type==="quiz") inner = quizEditor(b, li, bi);
   return `<div class="blk">
@@ -886,7 +909,10 @@ function quizEditor(b, li, bi){
     <button class="btn2" data-act="addq" data-l="${li}" data-b="${bi}">+ Add question</button>`;
 }
 function questionEditor(q, li, bi, qi){
-  const typeSel = `<select class="qtype" data-l="${li}" data-b="${bi}" data-q="${qi}">${Object.keys(QTYPES).map(t=>`<option value="${t}" ${q.type===t?'selected':''}>${QTYPES[t]}</option>`).join("")}</select>`;
+  const typeSel = `<div class="dd qtypedd" data-l="${li}" data-b="${bi}" data-q="${qi}">
+      <div class="dd-sel">${QTYPES[q.type]||QTYPES.mc}</div>
+      <div class="dd-list">${Object.keys(QTYPES).map(t=>`<div class="dd-opt" data-v="${t}">${QTYPES[t]}</div>`).join("")}</div>
+    </div>`;
   let body = "";
   if(q.type==="text"){
     body = `<label class="qck"><input type="checkbox" class="qmulti" data-l="${li}" data-b="${bi}" data-q="${qi}" ${q.multiline?'checked':''}> Long answer (paragraph)</label>
@@ -922,11 +948,15 @@ function renderLm(){
   if(!L.length){ body.innerHTML = `<div class="hint">No lessons yet — click “+ Add lesson” below to create the first one.</div>`; return; }
   const secNames = [...new Set(L.map(x=>(x.section||"").trim()).filter(Boolean))];
   const datalist = `<datalist id="secnames">${secNames.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join("")}</datalist>`;
-  body.innerHTML = datalist + L.map((les, li) => `
-    <div class="lcard" data-l="${li}">
+  body.innerHTML = datalist + L.map((les, li) => {
+    const nb = (les.blocks||[]).length;
+    return `
+    <div class="lcard${lmCollapsed.has(les)?' collapsed':''}" data-l="${li}">
       <div class="lcard-hd">
+        <button class="lchev" data-act="ltoggle" data-l="${li}" title="Expand / collapse">▾</button>
         <span class="grip lgrip" draggable="true" title="Drag to reorder">⠿</span>
         <input type="text" class="ltitle" data-l="${li}" value="${(les.title||'').replace(/"/g,'&quot;')}" placeholder="Lesson title">
+        <span class="lcount">${nb} block${nb===1?'':'s'}</span>
         <button class="mv" data-act="lup" data-l="${li}" title="Move up">↑</button>
         <button class="mv" data-act="ldown" data-l="${li}" title="Move down">↓</button>
         <button class="rm" data-act="ldel" data-l="${li}" title="Delete lesson">×</button>
@@ -937,15 +967,30 @@ function renderLm(){
       </div>
       ${(les.blocks||[]).map((b, bi) => blockEditor(b, li, bi)).join("")}
       <div class="addblk">${Object.keys(BLK_LABEL).map(t=>`<button data-act="addblk" data-l="${li}" data-ty="${t}">+ ${BLK_LABEL[t]}</button>`).join("")}</div>
-    </div>`).join("");
+    </div>`; }).join("");
 }
 const lmBody = document.getElementById("lmBody");
+const lmCollapsed = new WeakSet();   /* lessons collapsed in the editor (by object reference, not saved) */
 /* drag-to-reorder lessons */
 let lesDrag = -1;
 lmBody.addEventListener("dragstart", e => { const g=e.target.closest(".lgrip"); if(!g) return; const c=g.closest(".lcard"); lesDrag=+c.dataset.l; e.dataTransfer.effectAllowed="move"; try{ e.dataTransfer.setData("text/plain",""); }catch(_){} c.classList.add("dragging"); });
 lmBody.addEventListener("dragover", e => { if(lesDrag<0) return; e.preventDefault(); const c=e.target.closest(".lcard"); lmBody.querySelectorAll(".lcard.over").forEach(x=>x.classList.remove("over")); if(c) c.classList.add("over"); });
 lmBody.addEventListener("drop", e => { if(lesDrag<0) return; e.preventDefault(); const c=e.target.closest(".lcard"); if(c){ const to=+c.dataset.l; if(to!==lesDrag){ const L=content.modules[lmIndex].lessons; const [x]=L.splice(lesDrag,1); L.splice(to,0,x); } } lesDrag=-1; renderLm(); });
 lmBody.addEventListener("dragend", ()=>{ lesDrag=-1; lmBody.querySelectorAll(".dragging,.over").forEach(x=>x.classList.remove("dragging","over")); });
+/* custom question-type dropdown inside the lesson editor */
+lmBody.addEventListener("click", e => {
+  if(lmIndex<0) return;
+  const sel = e.target.closest(".dd-sel");
+  if(sel){ const dd=sel.parentElement; const open=dd.classList.contains("open"); document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open")); if(!open) dd.classList.add("open"); return; }
+  const opt = e.target.closest(".qtypedd .dd-opt");
+  if(opt){ const dd=opt.closest(".dd"); const q=content.modules[lmIndex].lessons[+dd.dataset.l].blocks[+dd.dataset.b].questions[+dd.dataset.q];
+    q.type = opt.dataset.v;
+    if((q.type==="mc"||q.type==="ms") && (!Array.isArray(q.options)||!q.options.length)) q.options=["",""];
+    if(q.type==="mc" && typeof q.answer!=="number") q.answer=0;
+    if(q.type==="ms" && !Array.isArray(q.answers)) q.answers=[];
+    if(q.type==="tf" && typeof q.answer!=="number") q.answer=0;
+    renderLm(); return; }
+});
 lmBody.addEventListener("input", e => {
   const t = e.target; if(lmIndex<0) return;
   const L = content.modules[lmIndex].lessons;
@@ -1006,7 +1051,8 @@ lmBody.addEventListener("click", e => {
   const btn = e.target.closest("[data-act]"); if(!btn || lmIndex<0) return;
   const act = btn.dataset.act, li = +btn.dataset.l, bi = +btn.dataset.b, qi = +btn.dataset.q, oi = +btn.dataset.o;
   const L = content.modules[lmIndex].lessons;
-  if(act==="addblk"){ L[li].blocks.push(newBlock(btn.dataset.ty)); renderLm(); }
+  if(act==="ltoggle"){ const les=L[li], card=btn.closest(".lcard"); if(lmCollapsed.has(les)){ lmCollapsed.delete(les); card.classList.remove("collapsed"); } else { lmCollapsed.add(les); card.classList.add("collapsed"); } return; }
+  else if(act==="addblk"){ L[li].blocks.push(newBlock(btn.dataset.ty)); renderLm(); }
   else if(act==="ldel"){ confirmModal("Delete this lesson and its content?","Delete").then(ok=>{ if(ok){ L.splice(li,1); renderLm(); } }); }
   else if(act==="lup" && li>0){ [L[li-1],L[li]]=[L[li],L[li-1]]; renderLm(); }
   else if(act==="ldown" && li<L.length-1){ [L[li+1],L[li]]=[L[li],L[li+1]]; renderLm(); }
@@ -1014,6 +1060,10 @@ lmBody.addEventListener("click", e => {
   else if(act==="bdown"){ const bl=L[li].blocks; if(bi<bl.length-1){ [bl[bi+1],bl[bi]]=[bl[bi],bl[bi+1]]; renderLm(); } }
   else if(act==="bdel"){ L[li].blocks.splice(bi,1); renderLm(); }
   else if(act==="setimg"){ pickImage({aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); }); }
+  else if(act==="cropimg"){ const cur = L[li].blocks[bi].src;
+    if(cur) openCropper(cur, {aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); });
+    else pickImage({aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); }); }
+  else if(act==="rmimg"){ L[li].blocks[bi].src = ""; renderLm(); }
   else if(act==="addq"){ const blk=L[li].blocks[bi]; blk.questions=blk.questions||[]; blk.questions.push(newQuestion()); renderLm(); }
   else if(act==="delq"){ L[li].blocks[bi].questions.splice(qi,1); renderLm(); }
   else if(act==="addopt"){ const q=L[li].blocks[bi].questions[qi]; q.options=q.options||[]; q.options.push(""); renderLm(); }
