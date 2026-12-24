@@ -504,7 +504,45 @@
       "track": "In-Flight Services",
       "title": "IFS Track I",
       "thumb": "",
-      "lessons": []
+      "lessons": [
+        {
+          "title": "Airport Sarvices",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Unit Description: This unit covers the operational procedures of airport services roles—those conducted within the terminal before departure. Airport services roles generally do not take place concurrently with the roles you will learn about on your major track. Because of the high personnel demand, all staff are required to seek certifications in airport services.",
+              "html": "<span><p><span><b>Unit Description:</b> This unit covers the operational procedures of airport services roles—those conducted within the terminal before departure. Airport services roles generally do not take place concurrently with the roles you will learn about on your major track. Because of the high personnel demand, all staff are required to seek certifications in airport services.</span></p><p><br></p></span>"
+            }
+          ],
+          "section": "0.0 • Conduct Introduction"
+        },
+        {
+          "title": "Video Demonstration",
+          "blocks": [
+            {
+              "type": "video",
+              "url": ""
+            }
+          ],
+          "section": "0.0 • Conduct Introduction"
+        },
+        {
+          "title": "New lesson",
+          "blocks": []
+        },
+        {
+          "title": "New lesson",
+          "blocks": []
+        },
+        {
+          "title": "New lesson",
+          "blocks": []
+        },
+        {
+          "title": "New lesson",
+          "blocks": []
+        }
+      ]
     },
     {
       "cat": "Online Class",
