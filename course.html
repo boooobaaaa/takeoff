@@ -103,7 +103,15 @@
   .lessonbody ol li{ font-size:15px; line-height:1.6; color:#3a414d; margin-bottom:7px; }
   .lessonbody .vwrap{ position:relative; width:100%; padding-top:56.25%; margin:6px 0 18px; border-radius:10px; overflow:hidden; background:#000; }
   .lessonbody .vwrap iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
-  .lessonbody .vfile{ width:100%; border-radius:10px; margin:6px 0 18px; display:block; }
+  .lessonbody .vfile{ width:100%; border-radius:10px; margin:6px 0 18px; display:block; background:#000; }
+  /* image hover caption (alt text) */
+  .lessonbody .imgwrap{ position:relative; display:inline-block; max-width:100%; }
+  .lessonbody .imgwrap::after{ content:attr(data-alt); position:absolute; left:50%; bottom:14px; transform:translateX(-50%) translateY(6px); background:rgba(15,27,76,.95); color:#fff; font-size:13px; line-height:1.45; padding:8px 13px; border-radius:9px; max-width:86%; width:max-content; white-space:normal; text-align:center; opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; box-shadow:0 8px 24px rgba(0,0,0,.35); z-index:6; }
+  .lessonbody .imgwrap:hover::after{ opacity:1; transform:translateX(-50%) translateY(0); }
+  /* continue gated until required videos are watched */
+  .continue:disabled{ opacity:.45; cursor:not-allowed; }
+  .vgatehint{ font-size:13px; color:#b00020; margin-right:14px; align-self:center; }
+  html[data-theme="dark"] .vgatehint{ color:#ff8e9b; }
   /* quiz */
   .lessonbody .quiz{ border:1px solid #e3e6ec; border-radius:12px; padding:20px 22px; margin:10px 0 18px; background:#fcfcfd; }
   .lessonbody .quizt{ margin:0 0 14px; font-size:18px; font-weight:600; }
@@ -214,7 +222,7 @@
 
       <div id="lessonBody" class="lessonbody" style="display:none"></div>
 
-      <div class="actbar"><button class="continue" id="continue">CONTINUE</button></div>
+      <div class="actbar"><span class="vgatehint" id="vgateHint" style="display:none">Finish the video to continue</span><button class="continue" id="continue">CONTINUE</button></div>
     </main>
   </div>
 
@@ -258,14 +266,15 @@ setInterval(() => {
 }, 1000);
 let PKEY = "", done = new Set(), current = 0, submissions = {};
 let scrollPct = 0;              /* how far through the CURRENT lesson the reader has scrolled (0..1) */
+let videosWatched = new Set();  /* keys of videos this staff member has watched to the end at least once */
 const collapsedSecs = new Set(); /* section names the reader has collapsed */
-function cacheLocal(){ try{ localStorage.setItem(PKEY, JSON.stringify({ done:[...done], current })); }catch(e){} }
+function cacheLocal(){ try{ localStorage.setItem(PKEY, JSON.stringify({ done:[...done], current, videosWatched:[...videosWatched] })); }catch(e){} }
 function saveProg(){
   cacheLocal();
   if(CONFIG.apiBase && session){
     fetch(CONFIG.apiBase + "/progress", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current, seconds:totalSeconds(), lessonSeconds })
+      body: JSON.stringify({ action:"save", session, module:moduleName, name:staffName, total:TOTAL, done:[...done], current, seconds:totalSeconds(), lessonSeconds, videosWatched:[...videosWatched] })
     }).catch(()=>{});
   }
 }
@@ -379,7 +388,7 @@ function buildModel(lessons){
   TOTAL = LESSONS.length;
   PKEY = "takeoff_progress_" + moduleName;
   done = new Set(); current = 0;
-  try{ const sv = JSON.parse(localStorage.getItem(PKEY) || "{}"); done = new Set(sv.done || []); current = Math.min(sv.current || 0, Math.max(0, TOTAL-1)); }catch(e){}
+  try{ const sv = JSON.parse(localStorage.getItem(PKEY) || "{}"); done = new Set(sv.done || []); current = Math.min(sv.current || 0, Math.max(0, TOTAL-1)); videosWatched = new Set(sv.videosWatched || []); }catch(e){}
 }
 
 function videoEmbed(url){
@@ -433,12 +442,17 @@ function blockHTML(b){
   if(b.type==="note") return `<div class="note">${richText(b)}</div>`;
   if(b.type==="list") return `<ul>${(b.items||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
   if(b.type==="olist")return `<ol>${(b.items||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
-  if(b.type==="img")  return b.src ? `<img class="limg" src="${b.src}" alt="${esc(b.alt||"")}">` : "";
+  if(b.type==="img"){ if(!b.src) return ""; const a=esc(b.alt||"");
+    return a
+      ? `<span class="imgwrap" data-alt="${a}"><img class="limg" src="${b.src}" alt="${a}" title="${a}"></span>`
+      : `<img class="limg" src="${b.src}" alt="">`; }
   if(b.type==="video"){
     const em = videoEmbed(b.url);
     const alt = esc(b.alt||"Embedded video");
-    if(em) return `<div class="vwrap"><iframe src="${em}" title="${alt}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
-    if(b.url && /\.(mp4|webm|ogg)(\?|$)/i.test(b.url)) return `<video class="vfile" controls src="${esc(b.url)}" aria-label="${alt}"></video>`;
+    const rawKey = "v:" + (b.url||""); const key = esc(rawKey);
+    const w = videosWatched.has(rawKey) ? ' data-watched="1"' : '';
+    if(em) return `<div class="vwrap" data-yt="1" data-vkey="${key}"${w}><iframe src="${em}${em.indexOf('?')>=0?'&':'?'}enablejsapi=1" title="${alt}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+    if(b.url && /\.(mp4|webm|ogg)(\?|$)/i.test(b.url)) return `<video class="vfile" data-vkey="${key}"${w} controls controlsList="nodownload noplaybackrate" disablepictureinpicture playsinline src="${esc(b.url)}" aria-label="${alt}"></video>`;
     return b.url ? `<p><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a></p>` : "";
   }
   if(b.type==="quiz"){
@@ -530,15 +544,17 @@ function renderLessonView(){
   const lb = document.getElementById("lessonBody");
   introView.style.display = intro ? "" : "none";
   lb.style.display = intro ? "none" : "";
-  if(intro) return;
+  if(intro){ if(typeof updateVideoGate==="function") updateVideoGate(); return; }
   const name = LESSONS[current] ? LESSONS[current].name : "";
   const c = LESSON_CONTENT[name];
   if(c && c.blocks && c.blocks.length){
     lb.innerHTML = c.blocks.map(blockHTML).join("");
     wireQuizzes(c.blocks);
+    wireVideos();
   } else {
     lb.innerHTML = `<div class="empty">Lesson content for "<strong>${esc(name)}</strong>" hasn't been added yet.<br>Add it in the admin console under this module's lessons.</div>`;
   }
+  if(typeof updateVideoGate==="function") updateVideoGate();
 }
 
 lessonsEl.addEventListener("click", e => {
@@ -583,6 +599,7 @@ function loadRemote(){
       current = Math.min(j.progress.current || 0, Math.max(0, TOTAL-1));
       baseSeconds = Number(j.progress.seconds) || 0;
       lessonSeconds = j.progress.lessonSeconds || {};
+      (j.progress.videosWatched || []).forEach(k => videosWatched.add(k));
       submissions = j.progress.submissions || {};
       renderLessons(); renderProgress();
       document.getElementById("lessonTitle").textContent = LESSONS[current] ? LESSONS[current].name : moduleName;
@@ -656,8 +673,72 @@ modal.addEventListener("click", e => { if(e.target === modal) modal.classList.re
 const mainEl = document.querySelector(".main");
 mainEl.addEventListener("scroll", measureScroll, { passive:true });
 window.addEventListener("resize", measureScroll);
+/* ---------- video gating: must watch each video to the end once, no skipping the first time ---------- */
+function currentVideoKeys(){
+  const name = LESSONS[current] ? LESSONS[current].name : "";
+  const c = LESSON_CONTENT[name];
+  if(!c || !c.blocks) return [];
+  return c.blocks.filter(b => b.type==="video" && (videoEmbed(b.url) || (b.url && /\.(mp4|webm|ogg)(\?|$)/i.test(b.url))))
+                 .map(b => "v:" + (b.url||""));
+}
+function videoGateOpen(){ return currentVideoKeys().every(k => videosWatched.has(k)); }
+function updateVideoGate(){
+  const btn = document.getElementById("continue"); if(!btn) return;
+  const open = videoGateOpen();
+  btn.disabled = !open; btn.classList.toggle("locked", !open);
+  const hint = document.getElementById("vgateHint"); if(hint) hint.style.display = open ? "none" : "";
+}
+function markVideoDone(key){
+  if(!key || videosWatched.has(key)) return;
+  videosWatched.add(key); saveProg(); updateVideoGate();
+  document.querySelectorAll("[data-vkey]").forEach(el=>{ if(el.dataset.vkey===key) el.setAttribute("data-watched","1"); });
+}
+/* direct uploaded / linked video file — block forward-seeking until finished once */
+function wireDirectVideo(v){
+  const key = v.dataset.vkey; let maxT = 0;
+  v.addEventListener("timeupdate", ()=>{
+    if(v.currentTime > maxT) maxT = v.currentTime;
+    if(v.duration && v.currentTime >= v.duration - 0.4) markVideoDone(key);
+  });
+  v.addEventListener("seeking", ()=>{ if(!videosWatched.has(key) && v.currentTime > maxT + 0.5) v.currentTime = maxT; });
+  v.addEventListener("ended", ()=> markVideoDone(key));
+}
+/* YouTube — best-effort via the IFrame API; if it can't load, don't lock staff out */
+let _ytQueue = [];
+function ensureYTAPI(cb){
+  if(window.YT && window.YT.Player){ cb(); return; }
+  _ytQueue.push(cb);
+  if(window._ytLoading) return; window._ytLoading = true;
+  const prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = ()=>{ if(prev) try{ prev(); }catch(_){}; _ytQueue.forEach(f=>{ try{ f(); }catch(_){} }); _ytQueue=[]; };
+  const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+  setTimeout(()=>{ if(!(window.YT && window.YT.Player)) document.querySelectorAll('.vwrap[data-yt][data-vkey]').forEach(w=>markVideoDone(w.dataset.vkey)); }, 7000);
+}
+function wireYouTube(wrap){
+  const key = wrap.dataset.vkey; if(videosWatched.has(key)) return;
+  ensureYTAPI(()=>{
+    if(!(window.YT && window.YT.Player)) return;
+    const iframe = wrap.querySelector("iframe"); if(!iframe) return;
+    let maxT = 0, player;
+    try{ player = new YT.Player(iframe, { events:{ onStateChange:(e)=>{ if(e.data===YT.PlayerState.ENDED) markVideoDone(key); } } }); }catch(_){ return; }
+    const iv = setInterval(()=>{
+      if(videosWatched.has(key)){ clearInterval(iv); return; }
+      if(!player || !player.getCurrentTime) return;
+      let t=0, d=0; try{ t=player.getCurrentTime()||0; d=player.getDuration()||0; }catch(_){ return; }
+      if(t > maxT + 1.6){ try{ player.seekTo(maxT, true); }catch(_){} } else if(t > maxT){ maxT = t; }
+      if(d && t >= d - 1.2) markVideoDone(key);
+    }, 800);
+  });
+}
+function wireVideos(){
+  document.querySelectorAll("video.vfile[data-vkey]").forEach(v=>{ if(v._wired) return; v._wired=true; wireDirectVideo(v); });
+  document.querySelectorAll(".vwrap[data-yt][data-vkey]").forEach(w=>{ if(w._wired) return; w._wired=true; wireYouTube(w); });
+  updateVideoGate();
+}
+
 document.getElementById("continue").addEventListener("click", ()=>{
   if(!TOTAL) return;
+  if(!videoGateOpen()) return;   // safety: button is disabled, but never advance past an unwatched video
   done.add(current);
   if(current < TOTAL-1){
     goTo(current + 1);

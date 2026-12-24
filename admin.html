@@ -749,6 +749,21 @@ document.querySelectorAll(".cropctrls .ar").forEach(b => b.addEventListener("cli
 }));
 document.getElementById("zoomSlider").addEventListener("input", function(){ if(cropper) cropper.zoomTo(fitRatio*zMul(parseFloat(this.value))); });
 function pickImage(opts, done){ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.onchange=()=>i.files[0]&&openCropper(i.files[0],opts,done); i.click(); }
+function pickVideo(done){ const i=document.createElement("input"); i.type="file"; i.accept="video/*"; i.onchange=()=>i.files[0]&&done(i.files[0]); i.click(); }
+function fileToB64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ const s=String(r.result); res(s.slice(s.indexOf(",")+1)); }; r.onerror=rej; r.readAsDataURL(file); }); }
+async function uploadVideo(file, li, bi){
+  if(!getToken()){ flash("Add a GitHub token (Publishing & Settings) before uploading", false); return; }
+  if(file.size > 60*1024*1024){ flash("That video is over 60 MB — too large to upload here. Host it elsewhere and paste a direct .mp4 URL.", false); return; }
+  flash("Uploading video… this can take a moment for larger files", true);
+  try{
+    const b64 = await fileToB64(file);
+    const safe = (file.name||"video.mp4").replace(/[^A-Za-z0-9._-]/g,"_");
+    const path = `assets/videos/${Date.now()}-${safe}`;
+    const r = await commitBinary(path, b64, "Upload lesson video via admin console");
+    if(r.ok){ content.modules[lmIndex].lessons[li].blocks[bi].url = path; renderLm(); flash("Video uploaded ✓ — click Publish to save the lesson that uses it", true); }
+    else flash("Upload failed: "+(r.err||"unknown"), false);
+  }catch(e){ flash("Upload failed while reading the file", false); }
+}
 
 /* ---------- modules ---------- */
 const mods = document.getElementById("mods");
@@ -935,8 +950,13 @@ function blockEditor(b, li, bi){
        </div>`
     : `<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">Upload image</button>`)
     + `<input type="text" class="bf altf" data-l="${li}" data-b="${bi}" data-k="alt" value="${(b.alt||'').replace(/"/g,'&quot;')}" placeholder="Alt description — what the image shows (for screen readers)">`;
-  else if(b.type==="video") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or video URL (e.g. https://youtu.be/…)">`
-    + `<input type="text" class="bf altf" data-l="${li}" data-b="${bi}" data-k="alt" value="${(b.alt||'').replace(/"/g,'&quot;')}" placeholder="Alt description — what the video shows (for screen readers)">`;
+  else if(b.type==="video"){
+    const isFile = b.url && /\.(mp4|webm|ogg)(\?|$)/i.test(b.url);
+    inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or direct video URL (.mp4/.webm) — or upload a file below">`
+      + `<div class="imgbtns" style="margin-top:8px"><button class="btn2" data-act="setvid" data-l="${li}" data-b="${bi}">Upload video file</button>${isFile?`<span class="hint" style="align-self:center">Uploaded file ✓</span>`:''}</div>`
+      + `<div class="hint" style="margin-top:6px">Uploaded/direct video files are skip-proofed (staff must watch to the end once before Continue). YouTube links are tracked best-effort. Keep uploads under ~25 MB.</div>`
+      + `<input type="text" class="bf altf" data-l="${li}" data-b="${bi}" data-k="alt" value="${(b.alt||'').replace(/"/g,'&quot;')}" placeholder="Alt description — what the video shows (for screen readers)">`;
+  }
   else if(b.type==="quiz") inner = quizEditor(b, li, bi);
   return `<div class="blk" data-l="${li}" data-b="${bi}">
     <div class="blk-hd"><span class="grip bgrip" draggable="true" title="Drag to move — within or to another lesson">⠿</span><span class="ty">${label}</span>
@@ -1177,6 +1197,7 @@ lmBody.addEventListener("click", e => {
     if(cur) openCropper(cur, {aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); });
     else pickImage({aspect:NaN, maxW:1200}, url=>{ L[li].blocks[bi].src = url; renderLm(); }); }
   else if(act==="rmimg"){ L[li].blocks[bi].src = ""; renderLm(); }
+  else if(act==="setvid"){ pickVideo(f=>uploadVideo(f, li, bi)); }
   else if(act==="addq"){ const blk=L[li].blocks[bi]; blk.questions=blk.questions||[]; blk.questions.push(newQuestion()); renderLm(); }
   else if(act==="delq"){ L[li].blocks[bi].questions.splice(qi,1); renderLm(); }
   else if(act==="addopt"){ const q=L[li].blocks[bi].questions[qi]; q.options=q.options||[]; q.options.push(""); renderLm(); }
@@ -1246,6 +1267,21 @@ async function commitFile(path, text, message){
     let sha; const g=await fetch(`${api}?ref=${branch}`,{headers:H}); if(g.ok) sha=(await g.json()).sha;
     const b64=btoa(unescape(encodeURIComponent(text)));
     const body={ message, content:b64, branch }; if(sha) body.sha=sha;
+    const put=await fetch(api,{method:"PUT", headers:{...H,"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    if(put.ok) return {ok:true};
+    const e=await put.json().catch(()=>({})); return {ok:false, err:e.message||"failed"};
+  }catch(err){ return {ok:false, err:"failed"}; }
+}
+/* commit an already-base64-encoded binary file (e.g. an uploaded video) */
+async function commitBinary(path, base64, message){
+  const token=getToken(); if(!token) return {ok:false, err:"no-token"};
+  localStorage.setItem("takeoff_gh_token", token);
+  const owner=ghOwner.value.trim(), repo=ghRepo.value.trim(), branch=ghBranch.value.trim()||"main";
+  const api=`https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const H={ Authorization:`Bearer ${token}`, Accept:"application/vnd.github+json" };
+  try{
+    let sha; const g=await fetch(`${api}?ref=${branch}`,{headers:H}); if(g.ok) sha=(await g.json()).sha;
+    const body={ message, content:base64, branch }; if(sha) body.sha=sha;
     const put=await fetch(api,{method:"PUT", headers:{...H,"Content-Type":"application/json"}, body:JSON.stringify(body)});
     if(put.ok) return {ok:true};
     const e=await put.json().catch(()=>({})); return {ok:false, err:e.message||"failed"};

@@ -325,7 +325,7 @@ Deno.serve(async (req) => {
     const data = await readDoc(uid, at);
     const mods = (data.modules || {}) as Record<string, any>;
     const p = mods[mod] || null;
-    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0, seconds: p.seconds || 0, lessonSeconds: p.lessonSeconds || {}, submissions: p.submissions || {} } : null });
+    return json({ ok: true, progress: p ? { done: p.done || [], current: p.current || 0, seconds: p.seconds || 0, lessonSeconds: p.lessonSeconds || {}, videosWatched: p.videosWatched || [], submissions: p.submissions || {} } : null });
   }
 
   if (body.action === "save") {
@@ -338,6 +338,11 @@ Deno.serve(async (req) => {
     const ls: Record<string, number> = { ...(prev.lessonSeconds || {}) };
     const incoming = (body.lessonSeconds && typeof body.lessonSeconds === "object") ? body.lessonSeconds : {};
     for (const [k, v] of Object.entries(incoming)) ls[String(k).slice(0, 200)] = Math.max(Number(v) || 0, Number(ls[k]) || 0);
+    // merge finished-video keys (a video once watched to the end stays watched)
+    const vw = new Set<string>([
+      ...(Array.isArray(prev.videosWatched) ? prev.videosWatched : []),
+      ...(Array.isArray(body.videosWatched) ? body.videosWatched.map((x: any) => String(x).slice(0, 300)) : []),
+    ]);
     mods[mod] = {
       ...prev,                               // keep due, submissions, etc.
       done: Array.isArray(body.done) ? body.done.slice(0, 500) : [],
@@ -345,6 +350,7 @@ Deno.serve(async (req) => {
       total: Number(body.total) || 0,
       seconds: Math.max(Number(body.seconds) || 0, Number(prev.seconds) || 0),
       lessonSeconds: ls,
+      videosWatched: [...vw].slice(0, 500),
       started,
       updated: Date.now(),
     };
