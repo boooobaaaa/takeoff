@@ -433,11 +433,12 @@ function blockHTML(b){
   if(b.type==="note") return `<div class="note">${richText(b)}</div>`;
   if(b.type==="list") return `<ul>${(b.items||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
   if(b.type==="olist")return `<ol>${(b.items||[]).filter(x=>String(x).trim()).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
-  if(b.type==="img")  return b.src ? `<img class="limg" src="${b.src}" alt="">` : "";
+  if(b.type==="img")  return b.src ? `<img class="limg" src="${b.src}" alt="${esc(b.alt||"")}">` : "";
   if(b.type==="video"){
     const em = videoEmbed(b.url);
-    if(em) return `<div class="vwrap"><iframe src="${em}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
-    if(b.url && /\.(mp4|webm|ogg)(\?|$)/i.test(b.url)) return `<video class="vfile" controls src="${esc(b.url)}"></video>`;
+    const alt = esc(b.alt||"Embedded video");
+    if(em) return `<div class="vwrap"><iframe src="${em}" title="${alt}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+    if(b.url && /\.(mp4|webm|ogg)(\?|$)/i.test(b.url)) return `<video class="vfile" controls src="${esc(b.url)}" aria-label="${alt}"></video>`;
     return b.url ? `<p><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.url)}</a></p>` : "";
   }
   if(b.type==="quiz"){

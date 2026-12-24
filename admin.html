@@ -154,7 +154,13 @@
   .lcard-sec label{ font-size:12px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); flex:0 0 auto; }
   .lcard-sec input{ flex:1; height:34px; border:1px solid var(--line); border-radius:8px; padding:0 11px; font-family:inherit; font-size:13px; color:var(--ink); }
   .blk{ border:1px solid var(--line); border-radius:9px; padding:10px 12px; margin-bottom:10px; background:#fafbfc; }
-  .blk-hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; }
+  .blk.bdragging{ opacity:.4; }
+  .blk.bover{ box-shadow:0 -3px 0 0 var(--accent); }
+  .lcard.bover{ outline:2px dashed var(--accent); outline-offset:-2px; }
+  .blk-hd{ display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+  .blk-hd .ty{ flex:1; }
+  .blk-hd .bgrip{ font-size:15px; }
+  .altf{ margin-top:8px; }
   .blk-hd .ty{ font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); }
   .blk-hd .tools button{ background:none; border:none; cursor:pointer; color:var(--muted); font-size:13px; padding:2px 6px; font-family:inherit; }
   .blk-hd .tools button:hover{ color:#111; }
@@ -186,6 +192,15 @@
   .cbtn.cancel{ background:#eef0f4; color:#333; }
   .cbtn.ok{ background:var(--accent); color:#fff; }
   .cbtn.ok:hover{ filter:brightness(1.08); }
+  .pmodal-input{ width:100%; height:42px; border:1px solid var(--line); border-radius:9px; padding:0 12px; font-family:inherit; font-size:14px; color:var(--ink); box-sizing:border-box; }
+  .pmodal-input:focus{ outline:2px solid var(--accent); outline-offset:-1px; }
+  /* custom section autofill */
+  .secwrap{ position:relative; flex:1; }
+  .secwrap input{ width:100%; }
+  .secsug{ display:none; position:absolute; left:0; right:0; top:38px; background:#fff; border:1px solid var(--line); border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.14); z-index:40; max-height:210px; overflow:auto; padding:4px; }
+  .secsug.open{ display:block; }
+  .secsug .so{ padding:9px 11px; font-size:13px; cursor:pointer; border-radius:6px; color:var(--ink); }
+  .secsug .so:hover, .secsug .so.hl{ background:#eef0f4; }
   /* quiz editor */
   .qtitle{ width:100%; height:38px; border:1px solid var(--line); border-radius:7px; padding:0 10px; font-family:inherit; font-size:14px; font-weight:600; margin-bottom:10px; box-sizing:border-box; }
   .qcard{ border:1px solid var(--line); border-radius:9px; padding:12px; margin-bottom:10px; background:#fff; }
@@ -401,6 +416,14 @@
     </div>
   </div>
 
+  <div class="cmodal" id="pmodal">
+    <div class="cmodal-card">
+      <p id="pmodalText" style="margin-bottom:12px"></p>
+      <input type="text" id="pmodalInput" class="pmodal-input" autocomplete="off">
+      <div class="cmodal-acts" style="margin-top:20px"><button id="pmodalCancel" class="cbtn cancel">Cancel</button><button id="pmodalOk" class="cbtn ok">OK</button></div>
+    </div>
+  </div>
+
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.1/dist/cropper.min.js"></script>
 <script>
 /* The admin password is stored HASHED in security.json (never plaintext).
@@ -587,6 +610,25 @@ function _cfxClose(v){ document.getElementById("cmodal").classList.remove("open"
 document.getElementById("cmodalOk").addEventListener("click", ()=> _cfxClose(true));
 document.getElementById("cmodalCancel").addEventListener("click", ()=> _cfxClose(false));
 document.getElementById("cmodal").addEventListener("click", e => { if(e.target.id==="cmodal") _cfxClose(false); });
+/* themed prompt (replaces native prompt) */
+let _pfx = null;
+function promptModal(label, initial, okLabel){
+  document.getElementById("pmodalText").textContent = label;
+  const inp = document.getElementById("pmodalInput");
+  inp.value = initial || "";
+  document.getElementById("pmodalOk").textContent = okLabel || "OK";
+  document.getElementById("pmodal").classList.add("open");
+  setTimeout(()=>{ inp.focus(); inp.select(); }, 20);
+  return new Promise(res => { _pfx = res; });
+}
+function _pfxClose(v){ document.getElementById("pmodal").classList.remove("open"); if(_pfx){ _pfx(v); _pfx = null; } }
+document.getElementById("pmodalOk").addEventListener("click", ()=> _pfxClose(document.getElementById("pmodalInput").value));
+document.getElementById("pmodalCancel").addEventListener("click", ()=> _pfxClose(null));
+document.getElementById("pmodal").addEventListener("click", e => { if(e.target.id==="pmodal") _pfxClose(null); });
+document.getElementById("pmodalInput").addEventListener("keydown", e => {
+  if(e.key==="Enter"){ e.preventDefault(); _pfxClose(document.getElementById("pmodalInput").value); }
+  else if(e.key==="Escape"){ e.preventDefault(); _pfxClose(null); }
+});
 document.getElementById("refreshProg").addEventListener("click", loadProgress);
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -882,7 +924,7 @@ function blockEditor(b, li, bi){
       <div class="rted ${b.type==='note'?'is-note':''}" contenteditable="true" data-l="${li}" data-b="${bi}" data-ph="${b.type==='note'?'Highlighted note…':'Paragraph text…'}">${content}</div>`;
   }
   else if(b.type==="list" || b.type==="olist") inner = `<textarea class="bf" data-l="${li}" data-b="${bi}" data-k="items" placeholder="One ${b.type==='olist'?'item':'bullet'} per line">${(b.items||[]).join("\n").replace(/</g,'&lt;')}</textarea>`;
-  else if(b.type==="img") inner = b.src
+  else if(b.type==="img") inner = (b.src
     ? `<div class="imgblk">
          <img class="limgprev" data-act="cropimg" data-l="${li}" data-b="${bi}" src="${b.src}" title="Click to adjust / crop">
          <div class="imgbtns">
@@ -891,11 +933,13 @@ function blockEditor(b, li, bi){
            <button class="btn2 danger" data-act="rmimg" data-l="${li}" data-b="${bi}">Remove</button>
          </div>
        </div>`
-    : `<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">Upload image</button>`;
-  else if(b.type==="video") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or video URL (e.g. https://youtu.be/…)">`;
+    : `<button class="btn2" data-act="setimg" data-l="${li}" data-b="${bi}">Upload image</button>`)
+    + `<input type="text" class="bf altf" data-l="${li}" data-b="${bi}" data-k="alt" value="${(b.alt||'').replace(/"/g,'&quot;')}" placeholder="Alt description — what the image shows (for screen readers)">`;
+  else if(b.type==="video") inner = `<input type="text" class="bf" data-l="${li}" data-b="${bi}" data-k="url" value="${(b.url||'').replace(/"/g,'&quot;')}" placeholder="YouTube or video URL (e.g. https://youtu.be/…)">`
+    + `<input type="text" class="bf altf" data-l="${li}" data-b="${bi}" data-k="alt" value="${(b.alt||'').replace(/"/g,'&quot;')}" placeholder="Alt description — what the video shows (for screen readers)">`;
   else if(b.type==="quiz") inner = quizEditor(b, li, bi);
-  return `<div class="blk">
-    <div class="blk-hd"><span class="ty">${label}</span>
+  return `<div class="blk" data-l="${li}" data-b="${bi}">
+    <div class="blk-hd"><span class="grip bgrip" draggable="true" title="Drag to move — within or to another lesson">⠿</span><span class="ty">${label}</span>
       <span class="tools"><button data-act="bup" data-l="${li}" data-b="${bi}">↑</button><button data-act="bdown" data-l="${li}" data-b="${bi}">↓</button><button data-act="bdel" data-l="${li}" data-b="${bi}">Delete</button></span>
     </div>${inner}</div>`;
 }
@@ -946,9 +990,7 @@ function renderLm(){
   const L = content.modules[lmIndex].lessons;
   const body = document.getElementById("lmBody");
   if(!L.length){ body.innerHTML = `<div class="hint">No lessons yet — click “+ Add lesson” below to create the first one.</div>`; return; }
-  const secNames = [...new Set(L.map(x=>(x.section||"").trim()).filter(Boolean))];
-  const datalist = `<datalist id="secnames">${secNames.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join("")}</datalist>`;
-  body.innerHTML = datalist + L.map((les, li) => {
+  body.innerHTML = L.map((les, li) => {
     const nb = (les.blocks||[]).length;
     return `
     <div class="lcard${lmCollapsed.has(les)?' collapsed':''}" data-l="${li}">
@@ -963,10 +1005,13 @@ function renderLm(){
       </div>
       <div class="lcard-sec">
         <label>Section</label>
-        <input type="text" class="lsection" data-l="${li}" list="secnames" value="${(les.section||'').replace(/"/g,'&quot;')}" placeholder="Group heading — lessons sharing it collapse together (e.g. Introduction)">
+        <div class="secwrap">
+          <input type="text" class="lsection" data-l="${li}" autocomplete="off" value="${(les.section||'').replace(/"/g,'&quot;')}" placeholder="Group heading — lessons sharing it collapse together (e.g. Introduction)">
+          <div class="secsug"></div>
+        </div>
       </div>
       ${(les.blocks||[]).map((b, bi) => blockEditor(b, li, bi)).join("")}
-      <div class="addblk">${Object.keys(BLK_LABEL).map(t=>`<button data-act="addblk" data-l="${li}" data-ty="${t}">+ ${BLK_LABEL[t]}</button>`).join("")}</div>
+      <div class="addblk" data-l="${li}">${Object.keys(BLK_LABEL).map(t=>`<button data-act="addblk" data-l="${li}" data-ty="${t}">+ ${BLK_LABEL[t]}</button>`).join("")}</div>
     </div>`; }).join("");
 }
 const lmBody = document.getElementById("lmBody");
@@ -977,6 +1022,62 @@ lmBody.addEventListener("dragstart", e => { const g=e.target.closest(".lgrip"); 
 lmBody.addEventListener("dragover", e => { if(lesDrag<0) return; e.preventDefault(); const c=e.target.closest(".lcard"); lmBody.querySelectorAll(".lcard.over").forEach(x=>x.classList.remove("over")); if(c) c.classList.add("over"); });
 lmBody.addEventListener("drop", e => { if(lesDrag<0) return; e.preventDefault(); const c=e.target.closest(".lcard"); if(c){ const to=+c.dataset.l; if(to!==lesDrag){ const L=content.modules[lmIndex].lessons; const [x]=L.splice(lesDrag,1); L.splice(to,0,x); } } lesDrag=-1; renderLm(); });
 lmBody.addEventListener("dragend", ()=>{ lesDrag=-1; lmBody.querySelectorAll(".dragging,.over").forEach(x=>x.classList.remove("dragging","over")); });
+
+/* drag blocks — reorder within a lesson OR move to a different lesson */
+let blkDrag = null;
+lmBody.addEventListener("dragstart", e => {
+  const g = e.target.closest(".bgrip"); if(!g) return;
+  const blk = g.closest(".blk"); blkDrag = { l:+blk.dataset.l, b:+blk.dataset.b };
+  e.dataTransfer.effectAllowed="move"; try{ e.dataTransfer.setData("text/plain",""); }catch(_){}
+  blk.classList.add("bdragging");
+});
+lmBody.addEventListener("dragover", e => {
+  if(!blkDrag) return; e.preventDefault(); e.dataTransfer.dropEffect="move";
+  lmBody.querySelectorAll(".blk.bover,.lcard.bover").forEach(x=>x.classList.remove("bover"));
+  const tb = e.target.closest(".blk");
+  if(tb){ tb.classList.add("bover"); return; }
+  const card = e.target.closest(".lcard");
+  if(card) card.classList.add("bover");
+});
+lmBody.addEventListener("drop", e => {
+  if(!blkDrag) return; e.preventDefault();
+  const L = content.modules[lmIndex].lessons;
+  let toL, toB;
+  const tb = e.target.closest(".blk");
+  const addz = e.target.closest(".addblk");
+  const card = e.target.closest(".lcard");
+  if(tb){ toL = +tb.dataset.l; toB = +tb.dataset.b; }
+  else if(addz){ toL = +addz.dataset.l; toB = (L[toL]&&L[toL].blocks?L[toL].blocks.length:0); }
+  else if(card){ toL = +card.dataset.l; toB = (L[toL]&&L[toL].blocks?L[toL].blocks.length:0); }
+  else { blkDrag=null; return; }
+  const { l:fromL, b:fromB } = blkDrag;
+  const moved = L[fromL].blocks[fromB];
+  L[fromL].blocks.splice(fromB, 1);
+  if(fromL===toL && fromB < toB) toB--;   // index shifts after removing an earlier block in the same lesson
+  if(!L[toL].blocks) L[toL].blocks = [];
+  L[toL].blocks.splice(toB, 0, moved);
+  blkDrag=null; renderLm();
+});
+lmBody.addEventListener("dragend", ()=>{ blkDrag=null; lmBody.querySelectorAll(".bdragging,.bover").forEach(x=>x.classList.remove("bdragging","bover")); });
+
+/* custom section autofill (replaces the native datalist) */
+function sectionNames(){ return [...new Set(content.modules[lmIndex].lessons.map(x=>(x.section||"").trim()).filter(Boolean))]; }
+function openSecSug(input){
+  const box = input.closest(".secwrap").querySelector(".secsug");
+  const val = input.value.trim().toLowerCase();
+  const names = sectionNames().filter(n => n.toLowerCase()!==val && (!val || n.toLowerCase().includes(val)));
+  if(!names.length){ box.classList.remove("open"); box.innerHTML=""; return; }
+  box.innerHTML = names.map(n=>`<div class="so">${esc(n)}</div>`).join("");
+  box.classList.add("open");
+}
+lmBody.addEventListener("focusin", e=>{ if(e.target.classList.contains("lsection")) openSecSug(e.target); });
+lmBody.addEventListener("input", e=>{ if(e.target.classList.contains("lsection")) openSecSug(e.target); });
+lmBody.addEventListener("focusout", e=>{ if(e.target.classList.contains("lsection")){ const box=e.target.closest(".secwrap").querySelector(".secsug"); setTimeout(()=>box&&box.classList.remove("open"), 150); } });
+lmBody.addEventListener("mousedown", e=>{ const so=e.target.closest(".so"); if(!so) return; e.preventDefault();
+  const wrap=so.closest(".secwrap"), input=wrap.querySelector(".lsection");
+  input.value=so.textContent; content.modules[lmIndex].lessons[+input.dataset.l].section=so.textContent;
+  wrap.querySelector(".secsug").classList.remove("open");
+});
 /* custom question-type dropdown inside the lesson editor */
 lmBody.addEventListener("click", e => {
   if(lmIndex<0) return;
@@ -1040,12 +1141,24 @@ lmBody.addEventListener("mousedown", e => { if(e.target.closest(".rtb")) e.preve
 lmBody.addEventListener("click", e => {
   const rtb = e.target.closest(".rtb"); if(!rtb || lmIndex<0) return;
   const ed = rtb.closest(".blk").querySelector(".rted"); if(!ed) return;
-  ed.focus();
   const cmd = rtb.dataset.cmd;
-  if(cmd==="link"){ const url = prompt("Link URL (https://…):",""); if(url) document.execCommand("createLink", false, url.trim()); }
-  else document.execCommand(cmd, false, null);
-  const blk = content.modules[lmIndex].lessons[+ed.dataset.l].blocks[+ed.dataset.b];
-  blk.html = sanitizeRich(ed.innerHTML); blk.text = ed.textContent;
+  const saveBlk = () => { const blk = content.modules[lmIndex].lessons[+ed.dataset.l].blocks[+ed.dataset.b]; blk.html = sanitizeRich(ed.innerHTML); blk.text = ed.textContent; };
+  if(cmd==="link"){
+    // keep the current text selection (the modal will steal focus), then restore it before linking
+    const sel = window.getSelection();
+    const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    promptModal("Link URL (https://…):", "", "Add link").then(url=>{
+      if(url==null || !url.trim()) return;
+      ed.focus();
+      if(range){ const s=window.getSelection(); s.removeAllRanges(); s.addRange(range); }
+      document.execCommand("createLink", false, url.trim());
+      saveBlk();
+    });
+    return;
+  }
+  ed.focus();
+  document.execCommand(cmd, false, null);
+  saveBlk();
 });
 lmBody.addEventListener("click", e => {
   const btn = e.target.closest("[data-act]"); if(!btn || lmIndex<0) return;
